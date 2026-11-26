@@ -1,0 +1,353 @@
+/*
+ * Provenance Paper: what theme.json cannot express.
+ * Colours and fonts come from theme.json presets (--wp--preset--*).
+ */
+
+:root {
+	--pp-ink: var(--wp--preset--color--ink);
+	--pp-paper: var(--wp--preset--color--paper);
+	--pp-rule: var(--wp--preset--color--rule);
+	--pp-accent: var(--wp--preset--color--accent);
+	--pp-accent-deep: var(--wp--preset--color--accent-deep);
+	--pp-muted: var(--wp--preset--color--muted);
+	--pp-highlight: var(--wp--preset--color--highlight);
+	--pp-mono: var(--wp--preset--font-family--mono);
+}
+
+/* Paper with a faint dot grid, as on cms-provenance.org. */
+body {
+	background-image: radial-gradient(rgba(26, 26, 26, 0.07) 1px, transparent 1.2px);
+	background-size: 22px 22px;
+	-webkit-font-smoothing: antialiased;
+}
+
+:where(a, button, input, textarea, select, summary):focus-visible {
+	outline: 2px solid var(--pp-accent);
+	outline-offset: 3px;
+}
+
+/* ---------- Header ---------- */
+
+.pp-header {
+	border-bottom: 1px solid var(--pp-rule);
+	background-color: var(--pp-paper);
+}
+
+.wp-block-site-title a::after {
+	content: ".";
+	color: var(--pp-accent);
+}
+
+.pp-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6em;
+	font-family: var(--pp-mono);
+	font-size: var(--wp--preset--font-size--eyebrow);
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--pp-muted);
+}
+
+.pp-status::before {
+	content: "";
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--pp-accent);
+	animation: pp-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes pp-pulse {
+	0%, 100% { opacity: 1; }
+	50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pp-status::before { animation: none; }
+}
+
+/* ---------- Type helpers ---------- */
+
+.is-style-eyebrow {
+	font-family: var(--pp-mono);
+	font-size: var(--wp--preset--font-size--eyebrow);
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--pp-muted);
+}
+
+.is-style-eyebrow .pp-sep {
+	color: var(--pp-accent);
+	padding: 0 1.4em;
+}
+
+.is-style-lead {
+	font-family: var(--wp--preset--font-family--serif);
+	font-size: var(--wp--preset--font-size--lead);
+	line-height: 1.5;
+}
+
+/* Italic words in headings carry the accent: "not yet", "signed". */
+:where(h1, h2, h3) em {
+	font-style: italic;
+	color: var(--pp-accent-deep);
+}
+
+mark.pp-highlight,
+.is-style-lead mark {
+	background: linear-gradient(transparent 65%, var(--pp-highlight) 65%);
+	color: inherit;
+}
+
+/* ---------- Buttons ---------- */
+
+.wp-block-button.is-style-outline > .wp-block-button__link {
+	background: transparent;
+	color: var(--pp-ink);
+	border: 1px solid var(--pp-ink);
+}
+
+.wp-block-button.is-style-outline > .wp-block-button__link:hover,
+.wp-block-button.is-style-outline > .wp-block-button__link:focus-visible {
+	background: var(--pp-ink);
+	color: var(--pp-paper);
+}
+
+.pp-textlink a {
+	font-family: var(--pp-mono);
+	font-size: 0.82rem;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	text-decoration: none;
+	border-bottom: 1px solid currentColor;
+	padding: 0 0.3em 0.15em;
+}
+
+/* ---------- Record card (code block, slightly tilted) ---------- */
+
+.wp-block-code.is-style-record-card {
+	position: relative;
+	transform: rotate(1.5deg);
+	overflow: visible;
+	white-space: pre;
+}
+
+.wp-block-code.is-style-record-card::before {
+	content: "Record";
+	position: absolute;
+	top: -0.75rem;
+	left: 1.75rem;
+	padding: 0.15rem 0.55rem;
+	background: var(--pp-accent);
+	color: var(--pp-paper);
+	font-size: 0.62rem;
+	font-weight: 500;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+
+.wp-block-code.is-style-record-card .pp-key { color: var(--pp-ink); }
+.wp-block-code.is-style-record-card .pp-val { color: var(--pp-accent-deep); }
+
+/* ---------- Stamp ---------- */
+
+.wp-block-group.is-style-stamp {
+	width: 13.5rem;
+	aspect-ratio: 1;
+	border: 1px solid var(--pp-rule);
+	border-radius: 50%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	transform: rotate(-8deg);
+	position: relative;
+	text-align: center;
+}
+
+.wp-block-group.is-style-stamp::after {
+	content: "";
+	position: absolute;
+	inset: 0.6rem;
+	border: 1px dashed rgba(200, 64, 31, 0.45);
+	border-radius: 50%;
+	pointer-events: none;
+}
+
+.wp-block-group.is-style-stamp > * {
+	margin: 0 !important;
+}
+
+.pp-stamp-label {
+	font-family: var(--pp-mono);
+	font-size: 0.62rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: var(--pp-accent);
+}
+
+.pp-stamp-level {
+	font-family: var(--wp--preset--font-family--serif);
+	font-style: italic;
+	font-size: 2.6rem;
+	line-height: 1;
+}
+
+.pp-stamp-note {
+	font-family: var(--pp-mono);
+	font-size: 0.62rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: var(--pp-muted);
+}
+
+/* ---------- Note (provenance box under an article) ---------- */
+
+.wp-block-group.is-style-note {
+	background: var(--wp--preset--color--white);
+	border: 1px solid var(--pp-rule);
+	box-shadow: 4px 4px 0 var(--pp-ink);
+	font-family: var(--pp-mono);
+	font-size: var(--wp--preset--font-size--small);
+	line-height: 1.7;
+}
+
+/* ---------- Log (query loop as a build log) ---------- */
+
+.wp-block-post-template.is-style-log {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.wp-block-post-template.is-style-log > li {
+	margin: 0;
+	padding: 0.95rem 0;
+	border-bottom: 1px solid rgba(244, 241, 234, 0.14);
+}
+
+.pp-on-paper .wp-block-post-template.is-style-log > li {
+	border-bottom-color: rgba(26, 26, 26, 0.16);
+}
+
+.pp-log-row {
+	display: grid;
+	grid-template-columns: 7.5rem 1fr auto;
+	gap: 1rem;
+	align-items: baseline;
+}
+
+.pp-log-row > * {
+	margin: 0 !important;
+}
+
+.pp-log-row .wp-block-post-title {
+	font-family: var(--pp-mono);
+	font-size: 0.86rem;
+	line-height: 1.5;
+	letter-spacing: 0;
+}
+
+.pp-log-row .wp-block-post-title a {
+	text-underline-offset: 0.25em;
+}
+
+.pp-log-row .wp-block-post-terms a {
+	text-decoration: none;
+	color: var(--wp--preset--color--done);
+}
+
+.pp-on-paper .pp-log-row .wp-block-post-terms a {
+	color: var(--pp-accent-deep);
+}
+
+@media (max-width: 640px) {
+	.pp-log-row {
+		grid-template-columns: 1fr;
+		gap: 0.2rem;
+	}
+}
+
+/* Dark sections: links follow the section's text colour. */
+.pp-dark a:where(:not(.wp-element-button)) {
+	color: inherit;
+}
+
+.pp-dark a:where(:not(.wp-element-button)):hover {
+	color: var(--wp--preset--color--accent);
+}
+
+.pp-dark .is-style-eyebrow {
+	color: rgba(244, 241, 234, 0.6);
+}
+
+.pp-dark :where(h1, h2, h3) em {
+	color: #e8825f;
+}
+
+/* ---------- Footer ---------- */
+
+.pp-footer {
+	font-family: var(--pp-mono);
+	font-size: var(--wp--preset--font-size--eyebrow);
+	color: rgba(244, 241, 234, 0.62);
+	border-top: 1px solid rgba(244, 241, 234, 0.12);
+}
+
+.pp-footer a {
+	color: var(--pp-paper);
+	text-decoration: none;
+}
+
+.pp-footer a:hover,
+.pp-footer a:focus-visible {
+	color: var(--pp-accent);
+	text-decoration: underline;
+}
+
+/* ---------- Article ---------- */
+
+.wp-block-post-content > p:first-child {
+	font-size: var(--wp--preset--font-size--lead);
+}
+
+.pp-meta {
+	gap: 0 1.6em;
+}
+
+.pp-meta > * + *::before {
+	content: "·";
+	color: var(--pp-accent);
+	margin-right: 1.6em;
+}
+
+/* ---------- Corrections after the first browser check ---------- */
+
+/* Sections sit edge to edge; the root block gap left a paper strip above the footer. */
+.wp-site-blocks > * {
+	margin-block-start: 0;
+}
+
+.pp-log-row .wp-block-post-title a {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+}
+
+.wp-block-post-content :where(h2, h3) {
+	margin-top: 1.6em;
+}
+
+.wp-block-post-navigation-link {
+	font-family: var(--pp-mono);
+	font-size: var(--wp--preset--font-size--small);
+}
+
+@media (max-width: 640px) {
+	.wp-block-code.is-style-record-card {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		transform: none;
+	}
+}
