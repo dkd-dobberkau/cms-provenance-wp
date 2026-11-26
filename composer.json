@@ -1,0 +1,24 @@
+{
+    "name": "cms-provenance/wordpress",
+    "description": "WordPress implementation of the Content Provenance Specification (cms-provenance.org)",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.1",
+        "ext-mbstring": "*",
+        "ext-sodium": "*",
+        "masterminds/html5": "^2.9",
+        "symfony/polyfill-intl-normalizer": "^1.31"
+    },
+    "autoload": {
+        "psr-4": {
+            "CmsProvenance\\WordPress\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "php tests/run.php"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

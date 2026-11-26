@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CmsProvenance\WordPress\WordPress;
+
+/**
+ * Editor surface for Layer 1: sources, "save as substantive revision" and
+ * "confirm as still accurate" (Stories E-2, E-3, A-1).
+ *
+ * This is a classic meta box on purpose: it works in the block editor (shown
+ * below the content) and in the classic editor, and it is saved by a normal
+ * form post. A Gutenberg sidebar panel is the planned replacement.
+ */
+final class Editor
+{
+    public function __construct(private readonly Plugin $plugin)
+    {
+    }
+
+    public function register(): void
+    {
+        add_action('add_meta_boxes', [$this, 'addMetaBox']);
+        add_action('save_post', [$this, 'save'], 10, 2);
+        add_action('show_user_profile', [$this, 'profileField']);
+        add_action('edit_user_profile', [$this, 'profileField']);
+        add_action('personal_options_update', [$this, 'saveProfile']);
+        add_action('edit_user_profile_update', [$this, 'saveProfile']);
+    }
+
+    public function addMetaBox(): void
+    {
+        foreach ($this->plugin->postTypes() as $postType) {
+            add_meta_box('cms-provenance', __('Provenance', 'cms-provenance'), [$this, 'render'], $postType, 'side', 'default');
+        }
+    }
+
+    public function render(\WP_Post $post): void
+    {
+        $document = $this->plugin->repository()->find($post->ID);
+        wp_nonce_field('cps_save_' . $post->ID, 'cps_nonce');
+
+        if ($document !== null) {
+            printf(
+                '<p><strong>%s</strong><br>%s<br><strong>%s</strong><br>%s</p>',
+                esc_html__('First published', 'cms-provenance'),
+                esc_html(RecordBuilder::rfc3339((string) $document->first_published_at)),
+                esc_html__('Last substantive revision', 'cms-provenance'),
+                esc_html(RecordBuilder::rfc3339((string) $document->last_substantive_at))
+            );
+        } else {
+            echo '<p>' . esc_html__('The record is created when the post is first published.', 'cms-provenance') . '</p>';
+        }
+
+        echo '<p><label><input type="checkbox" name="cps_substantive" value="1"> '
+            . esc_html__('This save is a substantive revision', 'cms-provenance') . '</label><br><span class="description">'
+            . esc_html__('Leave unchecked for typo fixes and technical saves.', 'cms-provenance') . '</span></p>';
+        echo '<p><label><input type="checkbox" name="cps_maintained" value="1"> '
+            . esc_html__('Confirm the content as still accurate', 'cms-provenance') . '</label></p>';
+
+        echo '<p><label for="cps_sources"><strong>' . esc_html__('Sources', 'cms-provenance') . '</strong></label>'
+            . '<textarea id="cps_sources" name="cps_sources" rows="4" class="widefat" placeholder="https://example.org/study | What it supports | 2026-11-26">'
+            . esc_textarea($this->sourcesAsText($post->ID)) . '</textarea>'
+            . '<span class="description">' . esc_html__('One per line: URL | description | access date (YYYY-MM-DD).', 'cms-provenance') . '</span></p>';
+    }
+
+    public function save(int $postId, \WP_Post $post): void
+    {
+        $nonce = isset($_POST['cps_nonce']) ? sanitize_text_field(wp_unslash((string) $_POST['cps_nonce'])) : '';
+        if (
+            !wp_verify_nonce($nonce, 'cps_save_' . $postId)
+            || (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE)
+            || wp_is_post_revision($postId)
+            || !current_user_can('edit_post', $postId)
+            || !in_array($post->post_type, $this->plugin->postTypes(), true)
+        ) {
+            return;
+        }
+
+        update_post_meta($postId, RecordBuilder::SOURCES_META, $this->parseSources((string) wp_unslash($_POST['cps_sources'] ?? '')));
+
+        $repository = $this->plugin->repository();
+        if ($repository->find($postId) === null) {
+            return; // not published yet; the record is created on first publication
+        }
+        if (!empty($_POST['cps_substantive'])) {
+            $repository->touchSubstantive($postId);
+        }
+        if (!empty($_POST['cps_maintained'])) {
+            $repository->confirmMaintained($postId);
+        }
+    }
+
+    public function profileField(\WP_User $user): void
+    {
+        wp_nonce_field('cps_profile_' . $user->ID, 'cps_profile_nonce');
+        echo '<h2>' . esc_html__('Provenance', 'cms-provenance') . '</h2><table class="form-table"><tr><th><label for="cps_external_identity">'
+            . esc_html__('External identity', 'cms-provenance') . '</label></th><td>'
+            . '<input type="url" name="cps_external_identity" id="cps_external_identity" class="regular-text" value="'
+            . esc_attr((string) get_user_meta($user->ID, RecordBuilder::IDENTITY_META, true)) . '" placeholder="https://orcid.org/0000-0000-0000-0000">'
+            . '<p class="description">' . esc_html__('ORCID or profile URL, published as the author URI. Without one, an opaque identifier is used.', 'cms-provenance')
+            . '</p></td></tr></table>';
+    }
+
+    public function saveProfile(int $userId): void
+    {
+        $nonce = isset($_POST['cps_profile_nonce']) ? sanitize_text_field(wp_unslash((string) $_POST['cps_profile_nonce'])) : '';
+        if (!wp_verify_nonce($nonce, 'cps_profile_' . $userId) || !current_user_can('edit_user', $userId)) {
+            return;
+        }
+
+        $identity = esc_url_raw(trim((string) wp_unslash($_POST['cps_external_identity'] ?? '')), ['https']);
+        if ($identity === '') {
+            delete_user_meta($userId, RecordBuilder::IDENTITY_META);
+        } else {
+            update_user_meta($userId, RecordBuilder::IDENTITY_META, $identity);
+        }
+    }
+
+    /** @return list<array{url: string, name: string, accessDate: string}> */
+    private function parseSources(string $text): array
+    {
+        $sources = [];
+        foreach (preg_split('/\R/', $text) ?: [] as $line) {
+            $parts = array_map('trim', explode('|', $line));
+            if (count($parts) < 3) {
+                continue;
+            }
+            $url = esc_url_raw($parts[0], ['http', 'https']);
+            $name = sanitize_text_field($parts[1]);
+            $date = $parts[2];
+            if ($url === '' || $name === '' || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+                continue;
+            }
+            $sources[] = ['url' => $url, 'name' => $name, 'accessDate' => $date];
+        }
+
+        return $sources;
+    }
+
+    private function sourcesAsText(int $postId): string
+    {
+        $stored = get_post_meta($postId, RecordBuilder::SOURCES_META, true);
+        if (!is_array($stored)) {
+            return '';
+        }
+
+        return implode("\n", array_map(
+            static fn (array $source): string => $source['url'] . ' | ' . $source['name'] . ' | ' . $source['accessDate'],
+            array_filter($stored, 'is_array')
+        ));
+    }
+}

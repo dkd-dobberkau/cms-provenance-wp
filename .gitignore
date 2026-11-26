@@ -1,0 +1,6 @@
+vendor/
+tests/conformance/
+.phpunit.cache/
+/wordpress/
+/.keys/
+.playwright-mcp/

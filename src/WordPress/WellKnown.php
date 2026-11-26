@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CmsProvenance\WordPress\WordPress;
+
+use CmsProvenance\WordPress\Signing\KeyStore;
+
+/**
+ * The Audit Endpoint at /.well-known/content-provenance (Section 3.4).
+ *
+ * Requests are matched on the path in an early init hook rather than through
+ * rewrite rules. That works without flushing permalinks and does not depend on
+ * the permalink structure. The web server must pass /.well-known/ paths to
+ * WordPress; many nginx setups deny dot-paths by default.
+ */
+final class WellKnown
+{
+    private const SPEC_VERSION = '0.4';
+    private const PATH = '#^/\.well-known/content-provenance(?:/(keys|facts)(?:/([^/]+))?)?/?$#';
+
+    public function __construct(private readonly Plugin $plugin)
+    {
+    }
+
+    public function register(): void
+    {
+        add_action('init', [$this, 'maybeServe'], 0);
+    }
+
+    public function maybeServe(): void
+    {
+        $path = (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        if (preg_match(self::PATH, $path, $match) !== 1) {
+            return;
+        }
+
+        $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+        if (!in_array($method, ['GET', 'HEAD'], true)) {
+            $this->respond(405, ['error' => 'Method not allowed'], ['Allow' => 'GET, HEAD']);
+        }
+
+        $section = $match[1] ?? '';
+        $id = isset($match[2]) ? rawurldecode($match[2]) : '';
+
+        match (true) {
+            $section === '' => $this->listing(),
+            $section === 'keys' && $id === '' => $this->keyList(),
+            $section === 'keys' => $this->key($id),
+            default => $this->respond(404, ['error' => 'Not found']), // Facts (Layer 3) are not implemented yet.
+        };
+    }
+
+    private function listing(): void
+    {
+        $repository = $this->plugin->repository();
+        $types = $this->plugin->postTypes();
+        $size = max(1, min(500, (int) apply_filters('cms_provenance_page_size', 100)));
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+
+        $counts = $repository->countPublished($types);
+        $lastPage = max(1, (int) ceil($counts['total'] / $size));
+        if ($page > $lastPage) {
+            $this->respond(404, ['error' => 'Page out of range']);
+        }
+
+        $documents = [];
+        foreach ($repository->listPublished($types, $page, $size) as $row) {
+            $documents[] = $this->entry($row);
+        }
+
+        $base = $this->plugin->endpointBase();
+        $links = ['first' => 1, 'last' => $lastPage];
+        if ($page > 1) {
+            $links['prev'] = $page - 1;
+        }
+        if ($page < $lastPage) {
+            $links['next'] = $page + 1;
+        }
+        $link = [];
+        foreach ($links as $relation => $number) {
+            $link[] = '<' . $base . '?page=' . $number . '>; rel="' . $relation . '"';
+        }
+
+        $this->respond(200, [
+            '@context' => ['https://schema.org', 'https://cms-provenance.org/ns/v1'],
+            'specVersion' => self::SPEC_VERSION,
+            'generator' => 'WordPress ' . get_bloginfo('version') . ' + cms-provenance ' . CMS_PROVENANCE_VERSION,
+            // The Endpoint claims the lowest level among its Documents (Section 4).
+            'cpsConformance' => ($counts['total'] > 0 && $counts['signed'] === $counts['total']) ? 4 : 2,
+            'site' => ['url' => home_url('/'), 'keys' => $base . '/keys'],
+            'totalItems' => $counts['total'],
+            'page' => $page,
+            'pageSize' => $size,
+            'documents' => $documents,
+        ], ['Link' => implode(', ', $link)]);
+    }
+
+    /** @return array<string, mixed> */
+    private function entry(object $row): array
+    {
+        $entry = [
+            'url' => get_permalink((int) $row->post_id),
+            '@id' => (string) $row->document_uri,
+            'datePublished' => RecordBuilder::rfc3339((string) $row->first_published_at),
+            'lastSubstantiveRevision' => RecordBuilder::rfc3339((string) $row->last_substantive_at),
+        ];
+        if (!empty($row->maintained_at)) {
+            $entry['maintainedDate'] = RecordBuilder::rfc3339((string) $row->maintained_at);
+        }
+
+        $signed = !empty($row->record_json) ? json_decode((string) $row->record_json) : null;
+        if ($signed instanceof \stdClass && isset($signed->signature, $signed->contentHash)) {
+            $entry['cpsConformance'] = (int) $signed->cpsConformance;
+            $entry['contentHash'] = $signed->contentHash;
+            $entry['signature'] = $signed->signature;
+        } else {
+            // Not rendered with the current key yet: listed, but not signed and so not above L2.
+            $entry['cpsConformance'] = 2;
+        }
+
+        return $entry;
+    }
+
+    private function keyList(): void
+    {
+        $entries = array_map(
+            static fn ($key): array => $key->toEntry(),
+            $this->plugin->keyStore()->all()
+        );
+        $this->respond(200, ['keys' => $entries]);
+    }
+
+    private function key(string $keyId): void
+    {
+        $key = KeyStore::isValidKeyId($keyId) ? $this->plugin->keyStore()->find($keyId) : null;
+        if ($key === null) {
+            $this->respond(404, ['error' => 'Unknown key']);
+        }
+        $this->respond(200, $key->toEntry());
+    }
+
+    /**
+     * @param array<string, mixed>  $body
+     * @param array<string, string> $headers
+     */
+    private function respond(int $status, array $body, array $headers = []): never
+    {
+        status_header($status);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Access-Control-Allow-Origin: *'); // Section 3.4: browser-based verifiers
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: public, max-age=300');
+        foreach ($headers as $name => $value) {
+            header($name . ': ' . $value);
+        }
+        if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'HEAD') {
+            echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        }
+        exit;
+    }
+}

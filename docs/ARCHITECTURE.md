@@ -1,0 +1,80 @@
+# Architecture
+
+How the Content Provenance Specification (draft 0.4) maps onto WordPress, and why.
+
+## Layers
+
+| Spec layer | Where it lives | State |
+| --- | --- | --- |
+| 1 Provenance Record | `RecordBuilder`, `DocumentRepository`, `Editor`, `Lifecycle`, tables `cps_documents` | M1, working |
+| 2 Signature | `Canonicalization/*`, `Signing/*`, `Renderer`, table `cps_signatures` | M1, working |
+| 3 Facts | not built | planned |
+| 4 Audit Endpoint | `WellKnown` (`/.well-known/content-provenance`, `/keys`, `/keys/{id}`) | M1, working (no `/facts`) |
+
+`src/Canonicalization` and `src/Signing` do not touch WordPress. They run in plain PHP and are tested against the conformance vectors with `php tests/run.php`. `src/WordPress` is the glue.
+
+## Decisions
+
+### The signature covers the rendered page, not `post_content`
+Annex A.2 takes the canonical text from the HTML as served. Themes, blocks, shortcodes and widgets all change that text, so hashing `post_content` would never match what a verifier computes. `Renderer` therefore captures the whole response with an output buffer, hashes the canonical text, signs, and injects the JSON-LD into `<head>`. The head is excluded from the canonical text, so the injection does not change the hash.
+
+Consequences that follow from this:
+
+- A page is signed only once it has been rendered for an anonymous visitor with the current key. `wp cps sign-all` does this by requesting every page.
+- Saving a post, switching theme, (de)activating a plugin or rotating the key drops the stored signatures. The Audit Endpoint then lists a document as unsigned (L2) until it is rendered again, instead of publishing a signature that no longer matches.
+- The signature is cached with a digest of the rendering (`render_digest`). A request whose HTML and record match the digest reuses the stored signature and does not parse again. Content that differs per request inside the content root (nonces, greetings) must carry `data-cps-ignore`, otherwise every request signs again.
+- Only anonymous requests are signed. The admin bar is per-user markup.
+
+### Provenance data lives in its own tables
+Post meta is easy to overwrite and is copied by import/export tools. The first publication time and the document identifier must be immutable (Section 3.1). `cps_documents` is the record; `cps_signatures` is a rebuildable cache. Sources are post meta because they are editorial input.
+
+### One plugin, not four
+The TYPO3 split into `provenance`, `_signing`, `_facts`, `_audit` follows TER conventions. WordPress users install fewer, larger plugins. The code keeps the layers separate in namespaces, so a split stays possible.
+
+### HTML parsing on PHP < 8.4
+Annex A.1 asks for the WHATWG parsing algorithm. PHP 8.4 has `Dom\HTMLDocument`; the TYPO3 extension requires it. Most WordPress hosts do not run 8.4 yet, so `HtmlParser` falls back to `masterminds/html5`.
+
+The conformance vectors found a real difference: Masterminds does not decode numeric character references above U+FFFF (its own source says "UNTESTED: may fail on some planes"). `&#917537;` stays literal text, the hash differs from every other implementation, and signatures would not verify. `HtmlParser` decodes those references before parsing, which is what the tokenizer does anyway for code points that can never be markup. The vector `02-invisible-and-unicode` guards this.
+
+### Author URIs are opaque by default
+A WordPress author archive slug is usually the login name. Publishing it as the author URI would leak it. Without an ORCID/profile URL (user profile field), the author is a random `urn:uuid` stored in user meta. The display name, which is the public byline, is included and can be removed with the filter `cms_provenance_expose_author_name`.
+
+### Keys are files, outside the web root
+Private keys never go into the database, a document or the endpoint. `KeyStore` writes one JSON file per key with mode 0600, refuses to read a key that others can read, and keeps retired keys so old signatures keep verifying. Set `CMS_PROVENANCE_KEY_DIR` in `wp-config.php` to a directory outside the web root. The fallback inside `wp-content` is protected by `.htaccess`, which nginx ignores; an admin notice says so.
+
+### Conformance claims
+The record claims L4 only because the Audit Endpoint lists every document that has a stored signature, and facts are optional. A document that is not signed is listed as L2. The endpoint claims the lowest level of the documents it lists. L1 (sitemap, canonical link, schema.org) is assumed from WordPress core and is not checked by the plugin; `check_site.py` does check it.
+
+## Verified
+
+On WordPress 7.3-alpha (trunk), theme Twenty Twenty-Four, PHP 8.3.6, SQLite, built-in PHP server:
+
+- `php tests/run.php`: 84 checks. All eight Annex A vectors reproduce text, hash, canonical record and signature byte for byte.
+- Official tools of the conformance repository against the running site: `verify_site.py` (all documents valid), `check_endpoint.py` (conforms to Section 3.4), `check_site.py` (L4 reached and claimed).
+- Edit invalidates the signature, re-render restores it, key rotation keeps the retired key published, a technical save does not move `lastSubstantiveRevision`, "confirm as accurate" sets only `maintainedDate`.
+
+On WordPress 7.1.5 (de_DE), theme Twenty Twenty-Five, PHP 8.4.28, MariaDB 11.8, nginx-fpm (DDEV v1.25.6, key directory outside the docroot):
+
+- `php tests/run.php` with the native `Dom\HTMLDocument` parser: 84 checks passed.
+- `.well-known/content-provenance` and `/keys` reach WordPress with the nginx rule from the README. Without it, DDEV's `location ~ /\. { deny all; }` answers 403.
+- `wp cps backfill` and `wp cps sign-all`, then `verify_site.py` (2 of 2 valid), `check_endpoint.py` (conforms to Section 3.4) and `check_site.py` (L4 reached and claimed), all with exit code 0.
+- DDEV pitfall: `ddev restart` regenerates a `wp-config.php` that still carries `#ddev-generated` and drops `CMS_PROVENANCE_KEY_DIR`. Pages are then served unsigned (L2). Remove the marker before adding the constant.
+
+**Not tested yet:** MySQL, PHP 8.1/8.2, page-cache plugins, CDNs and HTML minifiers, multisite, page builders, subdirectory installs, Apache, the editor UI in a browser, `facts`.
+
+## Known limits
+
+- **Page caches.** A cache plugin that stores output before this plugin's buffer sees it serves unsigned pages. The buffer starts late (`template_redirect`, priority 9999) so that it is innermost; this needs testing per plugin.
+- **Minifiers and CDNs** that change text (not just whitespace) after the buffer break verification. Whitespace changes are harmless: the canonical text collapses them.
+- **Subdirectory installs.** `.well-known` must be at the host root (RFC 8615); the web server has to route it to WordPress.
+- **nginx** often denies dot-paths. Allow `location ^~ /.well-known/content-provenance`.
+- **`xmp`, `noembed`, `noframes`** contents are decoded by the supplementary-plane shim although the tokenizer treats them as raw text. They do not occur in themes in practice.
+- The editor surface is a classic meta box, not yet a block-editor sidebar.
+
+## Roadmap
+
+1. **M2** Layer 3: a block-editor format for marking a fact, `claim` in the record, `fact-{id}` anchors, `/facts/{id}` Web Annotations; run `check_facts.py`.
+2. **M3** Gutenberg sidebar replacing the meta box; Site Health checks (key location, `.well-known` reachable, page cache in front, PHP parser path).
+3. **M4** Multisite (key per site or per network), cache-plugin compatibility notes, `check_mx.py`.
+4. **M5** WordPress.org readiness: vendor prefixing of `masterminds/html5` (Strauss), i18n, readme.txt, plugin review.
+5. Run `check_site.py` / `verify_site.py` in CI against a wp-env site, as the TYPO3 demo does with DDEV.

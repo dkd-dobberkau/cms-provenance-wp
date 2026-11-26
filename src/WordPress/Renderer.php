@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CmsProvenance\WordPress\WordPress;
+
+use CmsProvenance\WordPress\Signing\PageSigner;
+
+/**
+ * Emits and signs the Provenance Record of the page that is being delivered.
+ *
+ * The specification binds the signature to the rendered text of the page, not
+ * to post_content: themes, shortcodes, blocks and widgets all change what a
+ * verifier sees. So the whole response is captured with an output buffer, the
+ * canonical text is taken from it, and the JSON-LD is injected into the head
+ * afterwards. The head is excluded from the canonical text (A.2.2), so
+ * injecting the record does not change the hash.
+ *
+ * The signature for a rendering is stored with a digest of that rendering, so
+ * the HTML is parsed and signed once and later requests only compare digests.
+ * Per-request content inside the content root (nonces, personalised greetings)
+ * must carry data-cps-ignore, otherwise the digest changes on every request and
+ * every request signs again.
+ *
+ * Only anonymous requests are signed: the admin bar and other per-user markup
+ * are not part of what a verifier fetches.
+ */
+final class Renderer
+{
+    private ?\WP_Post $post = null;
+
+    public function __construct(private readonly Plugin $plugin)
+    {
+    }
+
+    public function register(): void
+    {
+        // Late, so that this buffer is the innermost one. Page-cache plugins start
+        // theirs earlier and then store the response that already carries the record.
+        add_action('template_redirect', [$this, 'start'], 9999);
+    }
+
+    public function start(): void
+    {
+        if (
+            is_admin()
+            || !is_singular($this->plugin->postTypes())
+            || is_user_logged_in()
+            || is_preview()
+            || is_feed()
+            || is_404()
+            || post_password_required()
+            || strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET'
+        ) {
+            return;
+        }
+
+        $post = get_queried_object();
+        if (!$post instanceof \WP_Post || $post->post_status !== 'publish') {
+            return;
+        }
+
+        $this->post = $post;
+        ob_start([$this, 'process']);
+    }
+
+    /** Output buffer callback. Never lets an error take the page down. */
+    public function process(string $html): string
+    {
+        try {
+            return $this->inject($html);
+        } catch (\Throwable $throwable) {
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                error_log('[cms-provenance] ' . $throwable->getMessage());
+            }
+
+            return $html;
+        }
+    }
+
+    private function inject(string $html): string
+    {
+        $headEnd = stripos($html, '</head>');
+        if ($this->post === null || $headEnd === false || http_response_code() !== 200) {
+            return $html;
+        }
+
+        $repository = $this->plugin->repository();
+        $document = $repository->ensure($this->post);
+        $key = $this->plugin->keyStore()->activeKey();
+
+        // L4 is claimed only because the Audit Endpoint lists every document with a stored signature.
+        $record = $this->plugin->recordBuilder()->build($this->post, $document, $key !== null ? 4 : 2);
+        $json = PageSigner::toJson($record);
+
+        if ($key !== null) {
+            $digest = hash('sha256', $html . "\0" . $json . "\0" . $key->keyId);
+            $stored = $repository->signature($this->post->ID);
+
+            if ($stored !== null && hash_equals((string) $stored->render_digest, $digest)) {
+                $json = (string) $stored->record_json;
+            } else {
+                $signed = $this->plugin->pageSigner()->sign($html, $record, $this->plugin->endpointBase() . '/keys/');
+                if ($signed !== null) {
+                    $json = PageSigner::toJson($signed);
+                    $repository->saveSignature($this->post->ID, $digest, (string) $signed->contentHash, $key->keyId, $json);
+                }
+            }
+        }
+
+        return substr_replace($html, '<script type="application/ld+json">' . $json . '</script>' . "\n", $headEnd, 0);
+    }
+}

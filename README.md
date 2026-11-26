@@ -1,0 +1,78 @@
+# CMS Provenance for WordPress
+
+Verifiable provenance for WordPress content, following the [Content Provenance Specification](https://github.com/dkd-dobberkau/content-provenance-spec) (draft 0.4, [cms-provenance.org](https://cms-provenance.org)).
+
+**Status: 0.1.0-dev, M1.** Layers 1, 2 and 4 work (provenance record, Ed25519 signature, audit endpoint). Layer 3 (facts) is not built. A site reaches **L4** without facts, as the spec allows.
+
+## What it does
+
+- Creates a provenance record when a post or page is first published: stable identifier, immutable first publication time, last *substantive* revision, optional `maintainedDate`, author URI, sources.
+- Emits the record as JSON-LD and signs it with Ed25519. The signature covers the rendered text of the page.
+- Serves `/.well-known/content-provenance`, `/keys` and `/keys/{keyId}`.
+- Editors choose per save whether it is a substantive revision, and can confirm content as still accurate.
+
+## Requirements
+
+PHP 8.1+, WordPress 6.4+, `ext-sodium`, `ext-mbstring`. On PHP < 8.4 the HTML5 parser from `masterminds/html5` is used.
+
+## Install
+
+```bash
+composer install --no-dev
+```
+
+In `wp-config.php`, point the key directory **outside the web root**:
+
+```php
+define('CMS_PROVENANCE_KEY_DIR', '/var/lib/wordpress-keys');
+```
+
+Activate the plugin (it creates the tables and the first key), then:
+
+```bash
+wp cps backfill            # records for existing posts and pages (--dry-run to preview)
+wp cps sign-all            # render every page anonymously so that it gets signed
+wp cps keys list           # also: generate, rotate
+```
+
+Back up the key directory. Without the private key no new signatures can be made; with a lost key, published signatures still verify against the public key that is already published.
+
+Make sure the web server passes `/.well-known/content-provenance` to WordPress. On nginx:
+
+```nginx
+location ^~ /.well-known/content-provenance { try_files $uri /index.php?$args; }
+```
+
+## Check a site
+
+With the [conformance repository](https://github.com/dkd-dobberkau/content-provenance-conformance):
+
+```bash
+python verify_site.py https://example.org/    # hashes and signatures
+python check_endpoint.py https://example.org/ # Section 3.4
+python check_site.py https://example.org/     # level per document
+```
+
+## Develop
+
+```bash
+git submodule add https://github.com/dkd-dobberkau/content-provenance-conformance tests/conformance
+composer test              # php tests/run.php: Annex A vectors, key store, sign/verify round trip
+```
+
+`src/Canonicalization` and `src/Signing` are independent of WordPress and are checked byte for byte against the conformance vectors. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for decisions, what was verified, known limits and the roadmap.
+
+## Hooks
+
+| Filter | Purpose |
+| --- | --- |
+| `cms_provenance_post_types` | Post types that carry records, default `post`, `page` |
+| `cms_provenance_record_type` | schema.org type of the record |
+| `cms_provenance_expose_author_name` | Return `false` to publish the author URI without a name |
+| `cms_provenance_page_size` | Entries per page of the audit listing, default 100 |
+
+Mark content that differs per request inside the page (nonces, greetings) with `data-cps-ignore`; mark the editorial region with `data-cps-content` if the theme has no `<main>`.
+
+## License
+
+GPL-2.0-or-later.

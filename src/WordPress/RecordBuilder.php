@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CmsProvenance\WordPress\WordPress;
+
+/**
+ * Builds the Layer 1 Provenance Record of a post (Section 3.1) as a decoded
+ * JSON-LD object. It contains no hash and no signature; PageSigner adds those
+ * from the rendered page.
+ */
+final class RecordBuilder
+{
+    public const SOURCES_META = '_cps_sources';
+    public const IDENTITY_META = 'cps_external_identity';
+    public const AUTHOR_URI_META = 'cps_author_uri';
+
+    public function build(\WP_Post $post, object $document, int $level): \stdClass
+    {
+        $record = new \stdClass();
+        $record->{'@context'} = ['https://schema.org', 'https://cms-provenance.org/ns/v1'];
+        $record->{'@type'} = (string) apply_filters('cms_provenance_record_type', $post->post_type === 'post' ? 'Article' : 'WebPage', $post);
+        $record->{'@id'} = (string) $document->document_uri;
+        $record->headline = html_entity_decode(wp_strip_all_tags(get_the_title($post)), ENT_QUOTES, 'UTF-8');
+        $record->author = $this->authors($post);
+        $record->datePublished = self::rfc3339((string) $document->first_published_at);
+        $record->lastSubstantiveRevision = self::rfc3339((string) $document->last_substantive_at);
+        if (!empty($document->maintained_at)) {
+            $record->maintainedDate = self::rfc3339((string) $document->maintained_at);
+        }
+        $sources = $this->sources($post->ID);
+        if ($sources !== []) {
+            $record->citation = $sources;
+        }
+        $record->generator = 'WordPress ' . get_bloginfo('version') . ' + cms-provenance ' . CMS_PROVENANCE_VERSION;
+        $record->cpsConformance = $level;
+
+        return $record;
+    }
+
+    public static function rfc3339(string $utcMysql): string
+    {
+        return gmdate('Y-m-d\TH:i:s\Z', (int) strtotime($utcMysql . ' UTC'));
+    }
+
+    /**
+     * Authors are identified by a URI. An external identity (ORCID, profile URL)
+     * wins. Otherwise an opaque urn:uuid per user is used, so that no login name
+     * or author archive slug leaks (Section 7 allows pseudonymous URIs). The
+     * display name is the public byline and can be switched off.
+     *
+     * @return list<\stdClass>
+     */
+    private function authors(\WP_Post $post): array
+    {
+        $user = get_userdata((int) $post->post_author);
+        if (!$user instanceof \WP_User) {
+            return [];
+        }
+
+        $author = new \stdClass();
+        $author->{'@type'} = 'Person';
+        $author->{'@id'} = $this->authorUri($user->ID);
+        if (apply_filters('cms_provenance_expose_author_name', true, $user)) {
+            $author->name = $user->display_name;
+        }
+
+        return [$author];
+    }
+
+    public function authorUri(int $userId): string
+    {
+        $identity = trim((string) get_user_meta($userId, self::IDENTITY_META, true));
+        if ($identity !== '' && wp_http_validate_url($identity) !== false) {
+            return $identity;
+        }
+
+        $opaque = (string) get_user_meta($userId, self::AUTHOR_URI_META, true);
+        if ($opaque === '') {
+            $opaque = 'urn:uuid:' . wp_generate_uuid4();
+            update_user_meta($userId, self::AUTHOR_URI_META, $opaque);
+        }
+
+        return $opaque;
+    }
+
+    /**
+     * Each source has a URL, a description and an access date (Section 3.1).
+     *
+     * @return list<\stdClass>
+     */
+    private function sources(int $postId): array
+    {
+        $stored = get_post_meta($postId, self::SOURCES_META, true);
+        if (!is_array($stored)) {
+            return [];
+        }
+
+        $sources = [];
+        foreach ($stored as $source) {
+            if (!is_array($source) || empty($source['url']) || empty($source['name']) || empty($source['accessDate'])) {
+                continue;
+            }
+            $sources[] = (object) [
+                '@type' => 'WebPage',
+                'url' => (string) $source['url'],
+                'name' => (string) $source['name'],
+                'accessDate' => (string) $source['accessDate'],
+            ];
+        }
+
+        return $sources;
+    }
+}
