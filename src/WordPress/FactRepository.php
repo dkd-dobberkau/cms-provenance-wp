@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CmsProvenance\WordPress\WordPress;
 
 use CmsProvenance\WordPress\Facts\Fact;
+use CmsProvenance\WordPress\Facts\InvalidFact;
 
 /**
  * Facts (Layer 3) as post meta: the list in _cps_facts, and one _cps_fact_id
@@ -86,8 +87,11 @@ final class FactRepository
         foreach ($clean as $position => $data) {
             try {
                 $fact = Fact::fromArray($data);
-            } catch (\InvalidArgumentException $exception) {
-                $problems[] = sprintf(__('Fact %1$d: %2$s', 'cms-provenance'), $position + 1, $exception->getMessage());
+            } catch (InvalidFact $exception) {
+                foreach ($exception->problems as $problem) {
+                    /* translators: 1: position of the fact in the list, 2: the problem */
+                    $problems[] = sprintf(__('Fact %1$d: %2$s', 'cms-provenance'), $position + 1, FactMessages::text($problem));
+                }
                 continue;
             }
             if (isset($owned[$fact->id])) {

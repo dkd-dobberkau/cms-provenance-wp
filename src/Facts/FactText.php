@@ -18,7 +18,7 @@ final class FactText
     private const FIELDS = ['id', 'text', 'subject', 'predicate', 'object', 'evidence', 'confidence', 'validFrom', 'validUntil'];
 
     /**
-     * @return array{facts: list<Fact>, problems: list<string>}
+     * @return array{facts: list<Fact>, problems: list<FactProblem>}
      */
     public static function parse(string $text): array
     {
@@ -34,7 +34,7 @@ final class FactText
 
             $values = array_map('trim', explode('|', $line));
             if (count($values) > count(self::FIELDS)) {
-                $problems[] = sprintf('Line %d: more than %d fields (a "|" in the quoted words?)', $number + 1, count(self::FIELDS));
+                $problems[] = new FactProblem(FactProblem::TOO_MANY_FIELDS, [count(self::FIELDS)], null, $number + 1);
                 continue;
             }
             $data = array_combine(array_slice(self::FIELDS, 0, count($values)), $values);
@@ -47,12 +47,14 @@ final class FactText
 
             try {
                 $fact = Fact::fromArray($data);
-            } catch (\InvalidArgumentException $exception) {
-                $problems[] = sprintf('Line %d: %s', $number + 1, $exception->getMessage());
+            } catch (InvalidFact $exception) {
+                foreach ($exception->problems as $problem) {
+                    $problems[] = $problem->onLine($number + 1);
+                }
                 continue;
             }
             if (isset($seen[$fact->id])) {
-                $problems[] = sprintf('Line %d: %s is used twice', $number + 1, $fact->id);
+                $problems[] = new FactProblem(FactProblem::DUPLICATE_ID, [$fact->id], null, $number + 1);
                 continue;
             }
             $seen[$fact->id] = true;

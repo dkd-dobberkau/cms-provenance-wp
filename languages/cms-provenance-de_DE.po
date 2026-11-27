@@ -1,5 +1,3 @@
-# Copyright (C) 2026 
-# This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
 "Project-Id-Version: CMS Provenance 0.1.0-dev\n"
@@ -8,11 +6,11 @@ msgstr ""
 "Language-Team: German\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
-"Language: de_DE\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-11-27T11:44:30+01:00\n"
 "PO-Revision-Date: 2026-11-27 13:00+0100\n"
+"Language: de_DE\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: cms-provenance\n"
 
@@ -32,84 +30,85 @@ msgid "Verifiable provenance for WordPress content: provenance records, Ed25519 
 msgstr "Überprüfbare Herkunft für WordPress-Inhalte: Herkunftsnachweise, Ed25519-Signaturen und ein Audit-Endpunkt unter .well-known, nach der Content Provenance Specification (Entwurf 0.4)."
 
 #: src/WordPress/BlockEditor.php:122
-#: src/WordPress/Editor.php:56
+#: src/WordPress/Editor.php:57
 #: assets/sidebar.js:99
 msgid "The record is created when the post is first published."
 msgstr "Der Nachweis entsteht, wenn der Beitrag zum ersten Mal veröffentlicht wird."
 
-#: src/WordPress/Editor.php:41
-#: src/WordPress/Editor.php:175
+#: src/WordPress/Editor.php:42
+#: src/WordPress/Editor.php:199
 #: src/WordPress/Health.php:167
 #: assets/sidebar.js:216
 msgid "Provenance"
 msgstr "Provenienz"
 
-#: src/WordPress/Editor.php:51
+#: src/WordPress/Editor.php:52
 #: assets/sidebar.js:103
 msgid "First published"
 msgstr "Erstveröffentlichung"
 
-#: src/WordPress/Editor.php:52
+#: src/WordPress/Editor.php:53
 #: assets/sidebar.js:104
 msgid "Last substantive revision"
 msgstr "Letzte inhaltliche Überarbeitung"
 
-#: src/WordPress/Editor.php:53
+#: src/WordPress/Editor.php:54
 #: assets/sidebar.js:105
 msgid "Confirmed as accurate"
 msgstr "Als zutreffend bestätigt"
 
-#: src/WordPress/Editor.php:69
+#: src/WordPress/Editor.php:70
 #: assets/sidebar.js:219
 msgid "This save is a substantive revision"
 msgstr "Dieses Speichern ist eine inhaltliche Überarbeitung"
 
-#: src/WordPress/Editor.php:70
+#: src/WordPress/Editor.php:71
 msgid "Leave unchecked for typo fixes and technical saves."
 msgstr "Für Tippfehler und technisches Speichern nicht anhaken."
 
-#: src/WordPress/Editor.php:72
+#: src/WordPress/Editor.php:73
 #: assets/sidebar.js:225
 msgid "Confirm the content as still accurate"
 msgstr "Inhalt als weiterhin zutreffend bestätigen"
 
-#: src/WordPress/Editor.php:74
+#: src/WordPress/Editor.php:75
 #: assets/sidebar.js:256
 msgid "Sources"
 msgstr "Quellen"
 
-#: src/WordPress/Editor.php:77
+#: src/WordPress/Editor.php:78
 msgid "One per line: URL | description | access date (YYYY-MM-DD)."
 msgstr "Eine pro Zeile: URL | Beschreibung | Abrufdatum (JJJJ-MM-TT)."
 
-#: src/WordPress/Editor.php:86
+#: src/WordPress/Editor.php:87
 #: assets/sidebar.js:231
 msgid "Facts"
 msgstr "Fakten"
 
-#: src/WordPress/Editor.php:90
+#: src/WordPress/Editor.php:91
 msgid "One per line: id | quoted words | subject URI | predicate (URI or schema.org term) | object | evidence URI | confidence (measured, estimated, asserted) | valid from | valid until. Fields after the object are optional. Write a URI object as <https://…>. The quoted words must appear in the text exactly as written, within one paragraph and without formatting in between; the first occurrence is marked."
 msgstr "Einer pro Zeile: ID | zitierte Wörter | Subjekt-URI | Prädikat (URI oder schema.org-Begriff) | Objekt | Beleg-URI | Konfidenz (measured, estimated, asserted) | gültig ab | gültig bis. Die Felder nach dem Objekt sind optional. Ein URI-Objekt als <https://…> schreiben. Die zitierten Wörter müssen genau so im Text stehen, innerhalb eines Absatzes und ohne Formatierung dazwischen; markiert wird das erste Vorkommen."
 
-#: src/WordPress/Editor.php:176
+#: src/WordPress/Editor.php:200
 msgid "External identity"
 msgstr "Externe Identität"
 
-#: src/WordPress/Editor.php:179
+#: src/WordPress/Editor.php:203
 msgid "ORCID or profile URL, published as the author URI. Without one, an opaque identifier is used."
 msgstr "ORCID oder Profil-URL, wird als Autoren-URI veröffentlicht. Ohne Angabe wird eine nichtssagende Kennung verwendet."
 
-#: src/WordPress/FactRepository.php:75
+#. translators: 1: position of the fact in the list, 2: the problem
+#: src/WordPress/FactRepository.php:93
 #, php-format
 msgid "Fact %1$d: %2$s"
 msgstr "Fakt %1$d: %2$s"
 
-#: src/WordPress/FactRepository.php:79
+#: src/WordPress/FactRepository.php:98
 #, php-format
 msgid "Fact %1$d: the id %2$s is used twice on this page."
 msgstr "Fakt %1$d: Die ID %2$s kommt auf dieser Seite zweimal vor."
 
-#: src/WordPress/FactRepository.php:84
+#: src/WordPress/FactRepository.php:103
 #, php-format
 msgid "Fact %1$d: %2$s is already used by \"%3$s\" (ID %4$d); fact ids must be unique across the site."
 msgstr "Fakt %1$d: %2$s wird schon von „%3$s“ (ID %4$d) verwendet; Fakt-IDs müssen auf der ganzen Website eindeutig sein."
@@ -355,3 +354,64 @@ msgstr "Fakt hinzufügen"
 msgid "Add source"
 msgstr "Quelle hinzufügen"
 
+#. translators: 1: fact id, 2: what is wrong with the fact
+#: src/WordPress/FactMessages.php:21
+#, php-format
+msgid "%1$s: %2$s"
+msgstr "%1$s: %2$s"
+
+#. translators: 1: line number in the facts text field, 2: the problem
+#: src/WordPress/FactMessages.php:25
+#, php-format
+msgid "Line %1$d: %2$s"
+msgstr "Zeile %1$d: %2$s"
+
+#: src/WordPress/FactMessages.php:44
+msgid "id must consist of letters, digits, \"-\" and \"_\""
+msgstr "Die ID darf nur aus Buchstaben, Ziffern, „-“ und „_“ bestehen"
+
+#: src/WordPress/FactMessages.php:45
+msgid "the quoted text is missing"
+msgstr "Die zitierten Wörter fehlen"
+
+#: src/WordPress/FactMessages.php:46
+msgid "subject must be an absolute URI"
+msgstr "Das Subjekt muss eine absolute URI sein"
+
+#: src/WordPress/FactMessages.php:47
+msgid "predicate must be a URI or a schema.org term"
+msgstr "Das Prädikat muss eine URI oder ein schema.org-Begriff sein"
+
+#: src/WordPress/FactMessages.php:48
+msgid "an object URI must be absolute"
+msgstr "Eine Objekt-URI muss absolut sein"
+
+#: src/WordPress/FactMessages.php:49
+msgid "object is missing"
+msgstr "Das Objekt fehlt"
+
+#: src/WordPress/FactMessages.php:50
+msgid "evidence must be an absolute URI"
+msgstr "Der Beleg muss eine absolute URI sein"
+
+#: src/WordPress/FactMessages.php:51
+msgid "confidence must be measured, estimated or asserted"
+msgstr "Die Konfidenz muss measured, estimated oder asserted sein"
+
+#. translators: %s: field name, validFrom or validUntil
+#: src/WordPress/FactMessages.php:53
+#, php-format
+msgid "%s must be a date (YYYY-MM-DD) or an RFC 3339 date-time"
+msgstr "%s muss ein Datum (JJJJ-MM-TT) oder ein Zeitpunkt nach RFC 3339 sein"
+
+#. translators: %d: the number of fields a line may have
+#: src/WordPress/FactMessages.php:55
+#, php-format
+msgid "more than %d fields (a \"|\" in the quoted words?)"
+msgstr "mehr als %d Felder (ein „|“ in den zitierten Wörtern?)"
+
+#. translators: %s: fact id
+#: src/WordPress/FactMessages.php:57
+#, php-format
+msgid "%s is used twice"
+msgstr "%s kommt zweimal vor"

@@ -34,7 +34,7 @@ final class Fact
 
     /**
      * @param array<string, mixed> $data keys as in a Claim, with "id" instead of "@id"
-     * @throws \InvalidArgumentException listing every problem
+     * @throws InvalidFact listing every problem
      */
     public static function fromArray(array $data): self
     {
@@ -43,30 +43,30 @@ final class Fact
 
         $id = $string('id');
         if ($id === null || preg_match(self::ID_PATTERN, $id) !== 1) {
-            $problems[] = 'id must consist of letters, digits, "-" and "_"';
+            $problems[] = new FactProblem(FactProblem::INVALID_ID, [], $id);
         }
         $text = $string('text');
         if ($text === null) {
-            $problems[] = 'the quoted text is missing';
+            $problems[] = new FactProblem(FactProblem::MISSING_TEXT, [], $id);
         }
         $subject = $string('subject');
         if ($subject === null || !self::isAbsoluteUri($subject)) {
-            $problems[] = 'subject must be an absolute URI';
+            $problems[] = new FactProblem(FactProblem::INVALID_SUBJECT, [], $id);
         }
         $predicate = $string('predicate');
         if ($predicate === null || preg_match('/\s/', $predicate) === 1) {
-            $problems[] = 'predicate must be a URI or a schema.org term';
+            $problems[] = new FactProblem(FactProblem::INVALID_PREDICATE, [], $id);
         }
 
         $object = $data['object'] ?? null;
         if (is_array($object)) {
             $uri = isset($object['@id']) && is_string($object['@id']) ? trim($object['@id']) : '';
             if (!self::isAbsoluteUri($uri)) {
-                $problems[] = 'an object URI must be absolute';
+                $problems[] = new FactProblem(FactProblem::INVALID_OBJECT_URI, [], $id);
             }
             $object = ['@id' => $uri];
         } elseif (!is_string($object) || trim($object) === '') {
-            $problems[] = 'object is missing';
+            $problems[] = new FactProblem(FactProblem::MISSING_OBJECT, [], $id);
             $object = '';
         } else {
             $object = trim($object);
@@ -74,22 +74,22 @@ final class Fact
 
         $evidence = $string('evidence');
         if ($evidence !== null && !self::isAbsoluteUri($evidence)) {
-            $problems[] = 'evidence must be an absolute URI';
+            $problems[] = new FactProblem(FactProblem::INVALID_EVIDENCE, [], $id);
         }
         $confidence = $string('confidence');
         if ($confidence !== null && !in_array($confidence, self::CONFIDENCE, true)) {
-            $problems[] = 'confidence must be measured, estimated or asserted';
+            $problems[] = new FactProblem(FactProblem::INVALID_CONFIDENCE, [], $id);
         }
         $validFrom = $string('validFrom');
         $validUntil = $string('validUntil');
         foreach (['validFrom' => $validFrom, 'validUntil' => $validUntil] as $name => $date) {
             if ($date !== null && preg_match(self::DATE_PATTERN, $date) !== 1) {
-                $problems[] = $name . ' must be a date (YYYY-MM-DD) or an RFC 3339 date-time';
+                $problems[] = new FactProblem(FactProblem::INVALID_DATE, [$name], $id);
             }
         }
 
         if ($problems !== []) {
-            throw new \InvalidArgumentException(($id !== null ? $id . ': ' : '') . implode('; ', $problems));
+            throw new InvalidFact($id, $problems);
         }
 
         return new self((string) $id, (string) $text, (string) $subject, (string) $predicate, $object, $evidence, $confidence, $validFrom, $validUntil);

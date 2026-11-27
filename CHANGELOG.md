@@ -39,6 +39,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Fact validation messages are translatable (German included): `src/Facts`
+  reports codes (`FactProblem`, `InvalidFact`), `FactMessages` translates them;
+  one message per problem.
+- Theme: the "Example" label of the hero's record card is translatable.
 - Classic editor: a fact line that does not parse stays in the meta box after a
   save instead of being dropped, and facts whose id another post uses stay too.
 - Conformance submodule: `check_site.py` exits with 2 when it finds no

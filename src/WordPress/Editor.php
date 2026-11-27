@@ -155,7 +155,7 @@ final class Editor
         $this->plugin->factRepository()->storeInput(
             $postId,
             array_map(static fn ($fact): array => $fact->toArray(), $parsed['facts']),
-            $parsed['problems'],
+            FactMessages::texts($parsed['problems']),
             $parsed['problems'] === [] ? null : $text
         );
     }

@@ -25,6 +25,10 @@ add_action('wp_enqueue_scripts', static function (): void {
         [],
         (string) $theme->get('Version')
     );
+    // CSS cannot translate: the label of the made-up record card comes in as a
+    // custom property. Quotes and backslashes are escaped, angle brackets dropped.
+    $exampleLabel = str_replace(['<', '>', "\r", "\n"], ['', '', ' ', ' '], __('Example', 'provenance-paper'));
+    wp_add_inline_style('provenance-paper', ':root{--pp-example-label:"' . addcslashes($exampleLabel, '"\\') . '"}');
 
     wp_enqueue_script(
         'provenance-paper-record-panel',

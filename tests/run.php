@@ -19,7 +19,9 @@ use CmsProvenance\WordPress\Canonicalization\JsonCanonicalizer;
 use CmsProvenance\WordPress\Facts\Fact;
 use CmsProvenance\WordPress\Facts\FactAnchors;
 use CmsProvenance\WordPress\Facts\FactAnnotation;
+use CmsProvenance\WordPress\Facts\FactProblem;
 use CmsProvenance\WordPress\Facts\FactText;
+use CmsProvenance\WordPress\Facts\InvalidFact;
 use CmsProvenance\WordPress\Record\RecordCheck;
 use CmsProvenance\WordPress\Signing\KeyStore;
 use CmsProvenance\WordPress\Signing\PageSigner;
@@ -202,6 +204,37 @@ $check('fact text: valid lines parse', array_map(static fn (Fact $f): string => 
 $check('fact text: <URI> object becomes {"@id"}', $parsed['facts'][0]->object === ['@id' => 'https://en.wikipedia.org/wiki/Paris']);
 $check('fact text: empty optional field in the middle', $parsed['facts'][1]->evidence === null && $parsed['facts'][1]->validFrom === '1998-12-01');
 $check('fact text: invalid, duplicate and overlong lines are reported', count($parsed['problems']) === 3, json_encode($parsed['problems']));
+$check(
+    'fact text: problems carry codes, lines and ids for translation',
+    array_map(static fn (FactProblem $p): array => [$p->code, $p->line, $p->factId, $p->values], $parsed['problems']) === [
+        [FactProblem::INVALID_SUBJECT, 4, 'broken', []],
+        [FactProblem::DUPLICATE_ID, 5, null, ['paris']],
+        [FactProblem::TOO_MANY_FIELDS, 6, null, [9]],
+    ],
+    json_encode($parsed['problems'])
+);
+$check(
+    'fact text: problems read as English text',
+    array_map('strval', $parsed['problems']) === [
+        'Line 4: broken: subject must be an absolute URI',
+        'Line 5: paris is used twice',
+        'Line 6: more than 9 fields (a "|" in the quoted words?)',
+    ],
+    json_encode(array_map('strval', $parsed['problems']))
+);
+try {
+    Fact::fromArray(['id' => 'x', 'text' => 'w', 'subject' => 'https://e.org/s', 'predicate' => 'name', 'object' => 'v', 'confidence' => 'sure', 'validUntil' => 'soon']);
+    $invalid = null;
+} catch (InvalidFact $exception) {
+    $invalid = $exception;
+}
+$check(
+    'invalid fact: one problem per field, English message as before',
+    $invalid !== null
+        && array_map(static fn (FactProblem $p): string => $p->code, $invalid->problems) === [FactProblem::INVALID_CONFIDENCE, FactProblem::INVALID_DATE]
+        && $invalid->getMessage() === 'x: confidence must be measured, estimated or asserted; validUntil must be a date (YYYY-MM-DD) or an RFC 3339 date-time',
+    $invalid?->getMessage() ?? 'no exception'
+);
 $reparsed = FactText::parse(FactText::format($parsed['facts']));
 $check('fact text: format and parse round trip', $reparsed['problems'] === [] && FactText::format($reparsed['facts']) === FactText::format($parsed['facts']));
 

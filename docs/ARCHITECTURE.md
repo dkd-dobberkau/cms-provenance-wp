@@ -92,7 +92,8 @@ Block editor sidebar (WordPress 7.1.5), driven through the browser on a new page
 - Filled in through the panel fields (URI object, evidence, confidence), plus an incomplete second fact and a source, with "substantive revision" ticked, then saved: `lastSubstantiveRevision` moved, the box was cleared, the incomplete fact stayed in the panel with its three problems, the post was clean afterwards.
 - Served page: only `fact-paris` in the record and anchored; `/facts/paris` 200, the incomplete fact 404; `check_facts.py` 15 facts, 0 findings; `verify_site.py` and `check_site.py` exit with 0.
 - `_cps_facts` and `_cps_sources` are not in the public REST view (edit context only).
-- Theme in German (site language de_DE): status, stamp, panel, note, footer and the 404 page translated.
+- Theme in German (site language de_DE): status, stamp, panel, note, footer and the 404 page translated. The "Example" label of the hero's record card comes from `functions.php` as the CSS custom property `--pp-example-label`: "Beispiel" with de_DE, "Example" without (checked in the served HTML). The block editor, which lacks that inline style, shows the CSS fallback "Example".
+- Fact validation messages: `src/Facts` stays framework-free and reports `FactProblem` codes with values, line and id; `WordPress\FactMessages` translates them. With de_DE an invalid line reads "Zeile 1: broken: Das Subjekt muss eine absolute URI sein" (checked via `wp eval-file`, not in the browser). `InvalidFact::getMessage()` keeps the English text for logs and `demo/import.php`. A fact with several problems is now reported once per problem.
 
 Classic editor (plugin "Classic Editor" 1.x, removed afterwards) and translations:
 
@@ -119,7 +120,6 @@ Other environments:
 - **nginx** often denies dot-paths. Allow `location ^~ /.well-known/content-provenance`.
 - **`xmp`, `noembed`, `noframes`** contents are decoded by the supplementary-plane shim although the tokenizer treats them as raw text. They do not occur in themes in practice.
 - The classic editor has a meta box with facts as lines of text. A line that does not parse is reported and not stored as a fact; the box shows the text as entered (`_cps_facts_text`) until a save without such lines, or a save from the block editor, which replaces it.
-- Validation messages from `src/Facts` (framework-free) are English; the surrounding text is translated.
 - **Facts** are anchored only where the quoted words lie inside one text node; the first occurrence is used. A quote containing `|` cannot be entered in the meta box.
 
 ## Roadmap

@@ -557,8 +557,9 @@ body:not(.pp-is-signed) .pp-panel .pp-panel-stamp {
 	word-wrap: normal !important;
 }
 
-/* The hero card shows made-up values; say so. */
+/* The hero card shows made-up values; say so. The label is translated in
+   functions.php; the editor, which lacks that inline style, shows the fallback. */
 .wp-block-code.is-style-record-card.pp-record-example::before {
-	content: "Example";
+	content: var(--pp-example-label, "Example");
 	background: var(--pp-muted);
 }

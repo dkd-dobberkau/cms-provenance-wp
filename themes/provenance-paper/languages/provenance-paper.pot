@@ -9,14 +9,14 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-27T11:34:55+01:00\n"
+"POT-Creation-Date: 2026-11-27T15:09:31+01:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: provenance-paper\n"
 
 #. Theme Name of the theme
 #: style.css
-#: functions.php:82
+#: functions.php:101
 msgid "Provenance Paper"
 msgstr ""
 
@@ -30,79 +30,83 @@ msgstr ""
 msgid "Block theme for sites that publish signed provenance records. Paper, ink and a rust accent, set in Fraunces, Inter Tight and JetBrains Mono. Companion to the CMS Provenance plugin."
 msgstr ""
 
-#: functions.php:37
+#: functions.php:30
+msgid "Example"
+msgstr ""
+
+#: functions.php:41
 msgid "Signed record"
 msgstr ""
 
-#: functions.php:38
+#: functions.php:42
 msgid "Unsigned record"
 msgstr ""
 
-#: functions.php:39
+#: functions.php:43
 #: patterns/hero.php:13
 msgid "Signed"
 msgstr ""
 
-#: functions.php:40
+#: functions.php:44
 msgid "Recorded"
 msgstr ""
 
-#: functions.php:41
+#: functions.php:45
 msgid "no key yet"
 msgstr ""
 
-#: functions.php:42
+#: functions.php:46
 msgid "pending"
 msgstr ""
 
 #. translators: 1: conformance level such as L4, 2: "signed with Ed25519" or "not signed"
-#: functions.php:44
+#: functions.php:48
 #, php-format
 msgid "Provenance record, level %1$s, %2$s"
 msgstr ""
 
 #. translators: %s: signature algorithm
-#: functions.php:46
+#: functions.php:50
 #, php-format
 msgid "signed with %s"
 msgstr ""
 
-#: functions.php:47
+#: functions.php:51
 #: patterns/record-panel.php:15
 msgid "not signed"
 msgstr ""
 
 #. translators: %s: date the source was accessed
-#: functions.php:49
+#: functions.php:53
 #, php-format
 msgid "accessed %s"
 msgstr ""
 
-#: functions.php:50
+#: functions.php:54
 msgid "no listing"
 msgstr ""
 
-#: functions.php:58
+#: functions.php:62
 msgid "Eyebrow"
 msgstr ""
 
-#: functions.php:59
+#: functions.php:63
 msgid "Lead"
 msgstr ""
 
-#: functions.php:62
+#: functions.php:66
 msgid "Record card"
 msgstr ""
 
-#: functions.php:65
+#: functions.php:69
 msgid "Stamp"
 msgstr ""
 
-#: functions.php:66
+#: functions.php:70
 msgid "Note"
 msgstr ""
 
-#: functions.php:69
+#: functions.php:73
 #: patterns/log.php:17
 msgid "Log"
 msgstr ""

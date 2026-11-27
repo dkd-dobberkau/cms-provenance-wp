@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-27T11:44:30+01:00\n"
+"POT-Creation-Date: 2026-11-27T15:09:30+01:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: cms-provenance\n"
@@ -30,84 +30,147 @@ msgid "Verifiable provenance for WordPress content: provenance records, Ed25519 
 msgstr ""
 
 #: src/WordPress/BlockEditor.php:122
-#: src/WordPress/Editor.php:56
+#: src/WordPress/Editor.php:57
 #: assets/sidebar.js:99
 msgid "The record is created when the post is first published."
 msgstr ""
 
-#: src/WordPress/Editor.php:41
-#: src/WordPress/Editor.php:175
+#: src/WordPress/Editor.php:42
+#: src/WordPress/Editor.php:199
 #: src/WordPress/Health.php:167
 #: assets/sidebar.js:216
 msgid "Provenance"
 msgstr ""
 
-#: src/WordPress/Editor.php:51
+#: src/WordPress/Editor.php:52
 #: assets/sidebar.js:103
 msgid "First published"
 msgstr ""
 
-#: src/WordPress/Editor.php:52
+#: src/WordPress/Editor.php:53
 #: assets/sidebar.js:104
 msgid "Last substantive revision"
 msgstr ""
 
-#: src/WordPress/Editor.php:53
+#: src/WordPress/Editor.php:54
 #: assets/sidebar.js:105
 msgid "Confirmed as accurate"
 msgstr ""
 
-#: src/WordPress/Editor.php:69
+#: src/WordPress/Editor.php:70
 #: assets/sidebar.js:219
 msgid "This save is a substantive revision"
 msgstr ""
 
-#: src/WordPress/Editor.php:70
+#: src/WordPress/Editor.php:71
 msgid "Leave unchecked for typo fixes and technical saves."
 msgstr ""
 
-#: src/WordPress/Editor.php:72
+#: src/WordPress/Editor.php:73
 #: assets/sidebar.js:225
 msgid "Confirm the content as still accurate"
 msgstr ""
 
-#: src/WordPress/Editor.php:74
+#: src/WordPress/Editor.php:75
 #: assets/sidebar.js:256
 msgid "Sources"
 msgstr ""
 
-#: src/WordPress/Editor.php:77
+#: src/WordPress/Editor.php:78
 msgid "One per line: URL | description | access date (YYYY-MM-DD)."
 msgstr ""
 
-#: src/WordPress/Editor.php:86
+#: src/WordPress/Editor.php:87
 #: assets/sidebar.js:231
 msgid "Facts"
 msgstr ""
 
-#: src/WordPress/Editor.php:90
+#: src/WordPress/Editor.php:91
 msgid "One per line: id | quoted words | subject URI | predicate (URI or schema.org term) | object | evidence URI | confidence (measured, estimated, asserted) | valid from | valid until. Fields after the object are optional. Write a URI object as <https://…>. The quoted words must appear in the text exactly as written, within one paragraph and without formatting in between; the first occurrence is marked."
 msgstr ""
 
-#: src/WordPress/Editor.php:176
+#: src/WordPress/Editor.php:200
 msgid "External identity"
 msgstr ""
 
-#: src/WordPress/Editor.php:179
+#: src/WordPress/Editor.php:203
 msgid "ORCID or profile URL, published as the author URI. Without one, an opaque identifier is used."
 msgstr ""
 
-#: src/WordPress/FactRepository.php:75
+#. translators: 1: fact id, 2: what is wrong with the fact
+#: src/WordPress/FactMessages.php:21
+#, php-format
+msgid "%1$s: %2$s"
+msgstr ""
+
+#. translators: 1: line number in the facts text field, 2: the problem
+#: src/WordPress/FactMessages.php:25
+#, php-format
+msgid "Line %1$d: %2$s"
+msgstr ""
+
+#: src/WordPress/FactMessages.php:44
+msgid "id must consist of letters, digits, \"-\" and \"_\""
+msgstr ""
+
+#: src/WordPress/FactMessages.php:45
+msgid "the quoted text is missing"
+msgstr ""
+
+#: src/WordPress/FactMessages.php:46
+msgid "subject must be an absolute URI"
+msgstr ""
+
+#: src/WordPress/FactMessages.php:47
+msgid "predicate must be a URI or a schema.org term"
+msgstr ""
+
+#: src/WordPress/FactMessages.php:48
+msgid "an object URI must be absolute"
+msgstr ""
+
+#: src/WordPress/FactMessages.php:49
+msgid "object is missing"
+msgstr ""
+
+#: src/WordPress/FactMessages.php:50
+msgid "evidence must be an absolute URI"
+msgstr ""
+
+#: src/WordPress/FactMessages.php:51
+msgid "confidence must be measured, estimated or asserted"
+msgstr ""
+
+#. translators: %s: field name, validFrom or validUntil
+#: src/WordPress/FactMessages.php:53
+#, php-format
+msgid "%s must be a date (YYYY-MM-DD) or an RFC 3339 date-time"
+msgstr ""
+
+#. translators: %d: the number of fields a line may have
+#: src/WordPress/FactMessages.php:55
+#, php-format
+msgid "more than %d fields (a \"|\" in the quoted words?)"
+msgstr ""
+
+#. translators: %s: fact id
+#: src/WordPress/FactMessages.php:57
+#, php-format
+msgid "%s is used twice"
+msgstr ""
+
+#. translators: 1: position of the fact in the list, 2: the problem
+#: src/WordPress/FactRepository.php:93
 #, php-format
 msgid "Fact %1$d: %2$s"
 msgstr ""
 
-#: src/WordPress/FactRepository.php:79
+#: src/WordPress/FactRepository.php:98
 #, php-format
 msgid "Fact %1$d: the id %2$s is used twice on this page."
 msgstr ""
 
-#: src/WordPress/FactRepository.php:84
+#: src/WordPress/FactRepository.php:103
 #, php-format
 msgid "Fact %1$d: %2$s is already used by \"%3$s\" (ID %4$d); fact ids must be unique across the site."
 msgstr ""
