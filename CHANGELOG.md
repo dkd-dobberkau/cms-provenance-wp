@@ -20,8 +20,15 @@ All notable changes to this project are documented here. The format follows
   against a WordPress site on PHP 8.1 and 8.4, Trivy scan; Renovate config.
 - `ci/router.php` for PHP's built-in server, which otherwise answers 404 for
   `/.well-known/content-provenance`.
+- Health checks (Site Health, admin notice, `wp cps check`): no active key,
+  a key that cannot be used (unreadable, readable by others, damaged), keys
+  inside the web root, unreachable audit endpoint.
 
 ### Fixed
+
+- Pages were served unsigned without any warning when the key directory was
+  missing or the key unusable; `wp cps sign-all` reported each page as
+  "rendered but not signed" instead of naming the cause. It now stops early.
 
 - `wp cps sign-all` is registered under the name the documentation uses
   (it was `sign_all`).

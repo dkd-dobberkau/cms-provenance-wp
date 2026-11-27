@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CmsProvenance\WordPress\WordPress;
 
 /**
- * WP-CLI commands: wp cps keys|backfill|sign-all.
+ * WP-CLI commands: wp cps check|keys|backfill|sign-all.
  */
 final class Cli
 {
@@ -18,6 +18,44 @@ final class Cli
         if (defined('WP_CLI') && WP_CLI) {
             \WP_CLI::add_command('cps', new self($plugin));
         }
+    }
+
+    /**
+     * Check that pages get signed: a usable key outside the web root and a reachable audit endpoint.
+     *
+     * Exits with 1 when a check is critical, so it can guard deployments and CI.
+     *
+     * ## OPTIONS
+     *
+     * [--skip-endpoint]
+     * : Do not request the audit endpoint (no web server running).
+     *
+     * ## EXAMPLES
+     *
+     *     wp cps check
+     *
+     * @param list<string>          $args
+     * @param array<string, string> $assoc
+     */
+    public function check(array $args, array $assoc): void
+    {
+        $health = new Health($this->plugin);
+        $results = ['signing key' => $health->signingKey()];
+        if (!isset($assoc['skip-endpoint'])) {
+            $results['audit endpoint'] = $health->auditEndpoint();
+        }
+
+        $critical = false;
+        foreach ($results as $name => $result) {
+            $line = sprintf('%-15s %-11s %s. %s', $name, $result['status'], $result['label'], $result['description']);
+            $result['status'] === Health::GOOD ? \WP_CLI::log($line) : \WP_CLI::warning($line);
+            $critical = $critical || $result['status'] === Health::CRITICAL;
+        }
+
+        if ($critical) {
+            \WP_CLI::error('Pages are not signed or cannot be verified.');
+        }
+        \WP_CLI::success('Pages can be signed and verified.');
     }
 
     /**
@@ -128,6 +166,12 @@ final class Cli
      */
     public function sign_all(array $args, array $assoc): void
     {
+        // Without a usable key every page would render unsigned; say why instead of warning per page.
+        $key = (new Health($this->plugin))->signingKey();
+        if ($key['status'] === Health::CRITICAL) {
+            \WP_CLI::error($key['label'] . '. ' . $key['description']);
+        }
+
         $repository = $this->plugin->repository();
         $total = $repository->countPublished($this->plugin->postTypes())['total'];
         $signed = 0;

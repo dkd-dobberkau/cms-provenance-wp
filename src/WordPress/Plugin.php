@@ -32,9 +32,8 @@ final class Plugin
         (new Renderer($plugin))->register();
         (new WellKnown($plugin))->register();
         (new Editor($plugin))->register();
+        (new Health($plugin))->register();
         Cli::register($plugin);
-
-        add_action('admin_notices', [$plugin, 'adminNotices']);
     }
 
     public static function instance(): self
@@ -103,22 +102,6 @@ final class Plugin
         $origin = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '') . (isset($parts['port']) ? ':' . $parts['port'] : '');
 
         return $origin . '/.well-known/content-provenance';
-    }
-
-    public function adminNotices(): void
-    {
-        if (!current_user_can('manage_options')) {
-            return;
-        }
-        $error = get_option('cms_provenance_activation_error');
-        if (is_string($error) && $error !== '') {
-            echo '<div class="notice notice-error"><p>' . esc_html('CMS Provenance could not create a signing key: ' . $error) . '</p></div>';
-        }
-        if (!defined('CMS_PROVENANCE_KEY_DIR') && str_starts_with(WP_CONTENT_DIR, ABSPATH)) {
-            echo '<div class="notice notice-warning"><p>'
-                . esc_html__('CMS Provenance keeps its signing keys inside wp-content. Only Apache honours the protection file there. Define CMS_PROVENANCE_KEY_DIR in wp-config.php with a directory outside the web root.', 'cms-provenance')
-                . '</p></div>';
-        }
     }
 
     private function protectDefaultDirectory(string $directory): void

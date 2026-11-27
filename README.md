@@ -33,7 +33,10 @@ Activate the plugin (it creates the tables and the first key), then:
 wp cps backfill            # records for existing posts and pages (--dry-run to preview)
 wp cps sign-all            # render every page anonymously so that it gets signed
 wp cps keys list           # also: generate, rotate
+wp cps check               # usable key outside the web root, reachable audit endpoint; exit 1 if not
 ```
+
+Without a usable key the plugin still serves every page, but unsigned (L2). Site Health and an admin notice say so, and `wp cps sign-all` stops with the reason.
 
 Back up the key directory. Without the private key no new signatures can be made; with a lost key, published signatures still verify against the public key that is already published.
 
