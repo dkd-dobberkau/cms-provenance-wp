@@ -51,7 +51,7 @@ The record claims only what a verifier can find. When signing, `Renderer` keeps 
 The sidebar (`assets/sidebar.js`, plain JavaScript without a build step) edits facts and sources as post meta registered for the REST API, so they are saved with the post, count as unsaved changes and can be undone. The meta is exposed in the edit context only: it holds what the editor entered, valid or not, while only the checked facts are published in the record. After each REST save, `BlockEditor::afterInsert` runs `FactRepository::storeInput`, which decides which facts count (valid, id unique) and stores the problems for the panel. "Substantive revision" and "confirm as accurate" are actions, not data: the panel sends them to `cms-provenance/v1/posts/{id}/revision` after a successful save and then clears them. The "Fact" toolbar button only reads the selection; it never adds markup to the content.
 
 ### Conformance claims
-The record claims L4 only because the Audit Endpoint lists every document that has a stored signature, and every listed fact conforms to Section 3.3. A document that is not signed is listed as L2. The endpoint claims the lowest level of the documents it lists. L1 (sitemap, canonical link, schema.org) is assumed from WordPress core and is not checked by the plugin; `check_site.py` does check it.
+The record claims L4 only because the Audit Endpoint lists every document that has a stored signature, and every listed fact conforms to Section 3.3. A document that is not signed is listed as L2. The endpoint claims the lowest level of the documents it lists: the lowest level a signed record claims, and L2 while any document is unsigned. A record that is not complete (`Record\\RecordCheck`, the rules of `cps_record.py`: for example a post without an author, as imports and WP-CLI can create) claims L1, and so does the endpoint while it lists one. L1 (sitemap, canonical link, schema.org) is assumed from WordPress core and is not checked by the plugin; `check_site.py` does check it.
 
 ## Verified
 
@@ -115,7 +115,6 @@ Other environments:
 - **Minifiers and CDNs** that change text (not just whitespace) after the buffer break verification. Whitespace changes are harmless: the canonical text collapses them.
 - **Subdirectory installs and subdirectory multisite sites.** `.well-known` lives at the host root (RFC 8615), so a site served below the root cannot list its documents there. Its records claim L3 at most (`Plugin::servesWellKnown`); signatures verify as usual.
 - **Multisite keys.** All sites of a network share the key directory and so the key. A key per site is not implemented.
-- **Records without an author** (posts created by import or WP-CLI without an author) still claim L4, although an incomplete record may claim L1 at most (Section 4). Found in the multisite test; not fixed yet.
 - **nginx** often denies dot-paths. Allow `location ^~ /.well-known/content-provenance`.
 - **`xmp`, `noembed`, `noframes`** contents are decoded by the supplementary-plane shim although the tokenizer treats them as raw text. They do not occur in themes in practice.
 - The classic editor has a meta box with facts as lines of text. A line that does not parse is reported and dropped from the box; it has to be typed again (the sidebar keeps invalid facts editable).

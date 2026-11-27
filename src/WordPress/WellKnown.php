@@ -90,7 +90,10 @@ final class WellKnown
             'specVersion' => self::SPEC_VERSION,
             'generator' => 'WordPress ' . get_bloginfo('version') . ' + cms-provenance ' . CMS_PROVENANCE_VERSION,
             // The Endpoint claims the lowest level among its Documents (Section 4).
-            'cpsConformance' => ($counts['total'] > 0 && $counts['signed'] === $counts['total']) ? 4 : 2,
+            // Unsigned Documents are listed as L2; signed ones as their Record claims.
+            'cpsConformance' => $counts['total'] > 0 && $counts['signed'] === $counts['total']
+                ? (int) ($counts['lowest'] ?? 2)
+                : min(2, (int) ($counts['lowest'] ?? 2)),
             'site' => ['url' => home_url('/'), 'keys' => $base . '/keys'],
             'totalItems' => $counts['total'],
             'page' => $page,

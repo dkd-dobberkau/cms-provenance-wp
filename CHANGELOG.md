@@ -39,6 +39,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Incomplete records (a post without an author) claimed L4; they now claim L1,
+  and the audit endpoint claims the lowest level among its documents instead
+  of L4 whenever all were signed.
 - Multisite: publishing on any site but the one the plugin was activated on
   crashed WordPress (missing tables). Network activation, new sites and a
   fallback in `DocumentRepository::ensure` now create them.

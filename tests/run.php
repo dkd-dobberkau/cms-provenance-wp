@@ -20,6 +20,7 @@ use CmsProvenance\WordPress\Facts\Fact;
 use CmsProvenance\WordPress\Facts\FactAnchors;
 use CmsProvenance\WordPress\Facts\FactAnnotation;
 use CmsProvenance\WordPress\Facts\FactText;
+use CmsProvenance\WordPress\Record\RecordCheck;
 use CmsProvenance\WordPress\Signing\KeyStore;
 use CmsProvenance\WordPress\Signing\PageSigner;
 use CmsProvenance\WordPress\Signing\RecordSigner;
@@ -203,6 +204,16 @@ $check('fact text: empty optional field in the middle', $parsed['facts'][1]->evi
 $check('fact text: invalid, duplicate and overlong lines are reported', count($parsed['problems']) === 3, json_encode($parsed['problems']));
 $reparsed = FactText::parse(FactText::format($parsed['facts']));
 $check('fact text: format and parse round trip', $reparsed['problems'] === [] && FactText::format($reparsed['facts']) === FactText::format($parsed['facts']));
+
+// --- Record completeness (Section 3.1; an incomplete Record claims at most L1) ---
+$complete = json_decode('{"@context":["https://schema.org","https://cms-provenance.org/ns/v1"],"@type":"WebPage","@id":"urn:uuid:00000000-0000-4000-8000-000000000003","generator":"test","datePublished":"2026-11-27T10:00:00Z","lastSubstantiveRevision":"2026-11-27T10:00:00Z","author":[{"@type":"Person","@id":"urn:uuid:00000000-0000-4000-8000-000000000004"}]}');
+$check('complete record has no problems', RecordCheck::problems($complete) === [], json_encode(RecordCheck::problems($complete)));
+$noAuthor = clone $complete;
+$noAuthor->author = [];
+$check('record without author is incomplete', RecordCheck::problems($noAuthor) === ['author is missing: at least one author is required']);
+$badDate = clone $complete;
+$badDate->datePublished = '27.11.2026';
+$check('record with a malformed date is incomplete', count(RecordCheck::problems($badDate)) === 1);
 
 // --- Key store and page signer ---------------------------------------------
 $dir = sys_get_temp_dir() . '/cps-test-' . bin2hex(random_bytes(4));

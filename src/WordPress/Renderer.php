@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CmsProvenance\WordPress\WordPress;
 
 use CmsProvenance\WordPress\Canonicalization\CanonicalText;
+use CmsProvenance\WordPress\Record\RecordCheck;
 use CmsProvenance\WordPress\Signing\PageSigner;
 
 /**
@@ -93,6 +94,10 @@ final class Renderer
         // L4 is claimed only because the Audit Endpoint lists every document with a stored signature.
         $level = $key === null ? 2 : ($this->plugin->servesWellKnown() ? 4 : 3);
         $record = $this->plugin->recordBuilder()->build($this->post, $document, $level);
+        // Section 4: an incomplete Record (no author, for instance) claims at most L1.
+        if (RecordCheck::problems($record) !== []) {
+            $record->cpsConformance = 1;
+        }
         $json = PageSigner::toJson($record);
 
         if ($key !== null) {

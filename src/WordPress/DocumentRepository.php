@@ -148,14 +148,19 @@ final class DocumentRepository
         global $wpdb;
         [$where, $args] = $this->publishedWhere($postTypes);
         $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT COUNT(*) AS total, COUNT(s.post_id) AS signed FROM {$this->documents()} d
+            // lowest: the lowest level a signed Record claims (JSON_EXTRACT works in MySQL, MariaDB and SQLite).
+            "SELECT COUNT(*) AS total, COUNT(s.post_id) AS signed, MIN(JSON_EXTRACT(s.record_json, '$.cpsConformance') + 0) AS lowest FROM {$this->documents()} d
              INNER JOIN {$wpdb->posts} p ON p.ID = d.post_id
              LEFT JOIN {$this->signatures()} s ON s.post_id = d.post_id
              WHERE {$where}",
             ...$args
         ));
 
-        return ['total' => (int) ($row->total ?? 0), 'signed' => (int) ($row->signed ?? 0)];
+        return [
+            'total' => (int) ($row->total ?? 0),
+            'signed' => (int) ($row->signed ?? 0),
+            'lowest' => isset($row->lowest) ? (int) $row->lowest : null,
+        ];
     }
 
     /**
