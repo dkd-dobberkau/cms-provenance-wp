@@ -1,0 +1,72 @@
+# CI for CMS Provenance for WordPress.
+# The logic lives in ci/*.sh so that it runs the same on any CI and locally.
+
+stages:
+  - test
+  - conformance
+  - security
+
+variables:
+  GIT_SUBMODULE_STRATEGY: recursive   # tests/conformance: vectors and site checks
+  COMPOSER_ALLOW_SUPERUSER: "1"
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+# Annex A vectors, key store, sign/verify round trip.
+# PHP 8.4 uses Dom\HTMLDocument, 8.1-8.3 use masterminds/html5.
+unit:
+  stage: test
+  image: php:${PHP_VERSION}-cli
+  parallel:
+    matrix:
+      - PHP_VERSION: ["8.1", "8.2", "8.3", "8.4"]
+  before_script:
+    - ci/prepare-php-image.sh
+  script:
+    - composer validate --no-check-publish
+    - composer install --no-dev --no-interaction --no-progress
+    - find src themes demo cms-provenance.php -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+    - php tests/run.php
+
+# A real WordPress site with the demo content, signed and checked by the
+# conformance suite: verify_site.py, check_endpoint.py, check_site.py.
+# One run per parser path.
+conformance:
+  stage: conformance
+  image: php:${PHP_VERSION}-cli
+  parallel:
+    matrix:
+      - PHP_VERSION: ["8.1", "8.4"]
+  services:
+    - name: mariadb:11.8.9
+      alias: mariadb
+  variables:
+    MARIADB_DATABASE: wordpress
+    MARIADB_USER: wordpress
+    MARIADB_PASSWORD: wordpress
+    MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    DB_HOST: mariadb
+  before_script:
+    - ci/prepare-php-image.sh --with-site
+  script:
+    - ci/conformance.sh
+  artifacts:
+    when: on_failure
+    paths:
+      - php-server.log
+    expire_in: 1 week
+
+# Known vulnerabilities in composer.lock and the conformance tools' uv.lock,
+# plus committed secrets.
+trivy-deps:
+  stage: security
+  image:
+    name: aquasec/trivy:0.69.3
+    entrypoint: [""]
+  needs: []
+  script:
+    - trivy fs --scanners vuln,secret --severity CRITICAL,HIGH --exit-code 1 --skip-dirs wordpress --skip-dirs vendor .

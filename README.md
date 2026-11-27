@@ -43,6 +43,8 @@ Make sure the web server passes `/.well-known/content-provenance` to WordPress. 
 location ^~ /.well-known/content-provenance { try_files $uri /index.php?$args; }
 ```
 
+PHP's built-in server answers 404 for this path, because it treats the dot in `.well-known` as a file extension. Start it with the router in `ci/router.php`: `php -S 127.0.0.1:8080 -t wordpress ci/router.php`.
+
 ## Check a site
 
 With the [conformance repository](https://github.com/dkd-dobberkau/content-provenance-conformance):
@@ -77,6 +79,10 @@ ddev exec php tests/run.php    # Annex A vectors, key store, sign/verify round t
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the conformance checks to run before a merge request.
+
+### CI
+
+`.gitlab-ci.yml` runs the tests on PHP 8.1 to 8.4, then builds a WordPress site with the demo content on PHP 8.1 and 8.4 (both parser paths), signs it and runs the three conformance checks against it, and scans `composer.lock` and the checks' `uv.lock` with Trivy. The steps live in `ci/` (`prepare-php-image.sh`, `conformance.sh`, `router.php`), so another CI only needs to call them. `renovate.json` configures dependency updates; updates of the conformance submodule are never merged automatically.
 
 `src/Canonicalization` and `src/Signing` are independent of WordPress and are checked byte for byte against the conformance vectors. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for decisions, what was verified, known limits and the roadmap.
 

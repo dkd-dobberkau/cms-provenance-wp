@@ -16,6 +16,10 @@ All notable changes to this project are documented here. The format follows
   record panel filled from the page's own record.
 - DDEV: `ddev setup` installs WordPress with plugin and theme and signs every
   page; `ddev demo-content` rebuilds the content of demo.cms-provenance.org.
+- CI (`.gitlab-ci.yml`, `ci/`): tests on PHP 8.1–8.4, conformance checks
+  against a WordPress site on PHP 8.1 and 8.4, Trivy scan; Renovate config.
+- `ci/router.php` for PHP's built-in server, which otherwise answers 404 for
+  `/.well-known/content-provenance`.
 
 ### Fixed
 

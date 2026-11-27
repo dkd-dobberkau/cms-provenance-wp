@@ -3,3 +3,4 @@ vendor/
 /wordpress/
 /.keys/
 .playwright-mcp/
+php-server.log
