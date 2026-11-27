@@ -58,6 +58,10 @@ mkdir -p "$KEY_DIR"
 chmod 700 "$KEY_DIR"
 wp config set CMS_PROVENANCE_KEY_DIR "$KEY_DIR" --quiet
 echo "CMS_PROVENANCE_KEY_DIR = $KEY_DIR (outside the docroot)"
+# Without it, WordPress caches the theme's pattern files per theme version,
+# and new or renamed patterns stay invisible until the version changes.
+wp config set WP_DEVELOPMENT_MODE theme --quiet
+echo "WP_DEVELOPMENT_MODE = theme (theme files are read fresh)"
 
 step "Install site"
 if wp core is-installed 2>/dev/null; then

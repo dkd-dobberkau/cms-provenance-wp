@@ -25,6 +25,29 @@ add_action('wp_enqueue_scripts', static function (): void {
         [],
         (string) $theme->get('Version')
     );
+
+    wp_enqueue_script(
+        'provenance-paper-record-panel',
+        get_template_directory_uri() . '/assets/js/record-panel.js',
+        [],
+        (string) $theme->get('Version'),
+        ['in_footer' => true, 'strategy' => 'defer']
+    );
+    wp_localize_script('provenance-paper-record-panel', 'provenancePaperPanel', [
+        'signedRecord' => __('Signed record', 'provenance-paper'),
+        'unsignedRecord' => __('Unsigned record', 'provenance-paper'),
+        'signed' => __('Signed', 'provenance-paper'),
+        'recorded' => __('Recorded', 'provenance-paper'),
+        'noKey' => __('no key yet', 'provenance-paper'),
+        'pending' => __('pending', 'provenance-paper'),
+        /* translators: 1: conformance level such as L4, 2: "signed with Ed25519" or "not signed" */
+        'level' => __('Provenance record, level %1$s, %2$s', 'provenance-paper'),
+        /* translators: %s: signature algorithm */
+        'signedWith' => __('signed with %s', 'provenance-paper'),
+        'notSigned' => __('not signed', 'provenance-paper'),
+        /* translators: %s: date the source was accessed */
+        'accessed' => __('accessed %s', 'provenance-paper'),
+    ]);
 });
 
 add_action('init', static function (): void {

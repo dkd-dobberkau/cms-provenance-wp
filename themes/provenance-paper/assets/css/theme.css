@@ -431,3 +431,128 @@ mark.pp-highlight,
 	min-height: 44px;
 	box-sizing: border-box;
 }
+
+/* ---------- Two-column layout with the record panel (page, single) ---------- */
+
+.pp-layout-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 680px) minmax(0, 1fr);
+	gap: clamp(2.5rem, 6vw, 5rem);
+	align-items: start;
+}
+
+.pp-layout-aside {
+	position: sticky;
+	top: 2rem;
+}
+
+.pp-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 2.4rem;
+}
+
+.pp-panel[hidden] {
+	display: none;
+}
+
+.pp-panel .pp-panel-stamp {
+	width: 12rem;
+	margin: 0 0 0 auto;
+	opacity: 0.85;
+}
+
+body:not(.pp-is-signed) .pp-panel .pp-panel-stamp {
+	opacity: 0.45;
+}
+
+/* Block themes print core/code styles only when a code block is on the page; the panel has none. */
+.pp-panel .pp-panel-record {
+	margin: 0;
+	padding: 1.25rem 1.5rem;
+	background: var(--wp--preset--color--white);
+	border: 1px solid var(--pp-rule);
+	box-shadow: 4px 4px 0 var(--pp-ink);
+	font-family: var(--pp-mono);
+	font-size: 0.74rem;
+	line-height: 1.7;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	transform: rotate(-1deg);
+}
+
+.pp-panel .pp-panel-record code {
+	font: inherit;
+}
+
+.pp-panel .pp-punct { color: var(--pp-muted); }
+.pp-panel .pp-key { color: var(--pp-ink); }
+.pp-panel .pp-val { color: var(--pp-accent-deep); }
+.pp-panel .pp-pending { color: var(--pp-muted); text-decoration: line-through; font-style: italic; }
+
+.pp-panel-heading {
+	margin: 0 0 0.6rem;
+	font-weight: 400;
+	line-height: 1.4;
+}
+
+.pp-panel-list ol {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	font-family: var(--pp-mono);
+	font-size: 0.8rem;
+}
+
+.pp-panel-list li {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 1rem;
+	padding: 0.7rem 0;
+	border-bottom: 1px solid rgba(26, 26, 26, 0.16);
+}
+
+.pp-panel-list a {
+	text-decoration: none;
+}
+
+.pp-panel-list a:hover,
+.pp-panel-list a:focus-visible {
+	text-decoration: underline;
+}
+
+.pp-panel-meta {
+	flex-shrink: 0;
+	font-size: 0.66rem;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--pp-accent-deep);
+}
+
+@media (max-width: 900px) {
+	.pp-layout-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.pp-layout-aside {
+		position: static;
+	}
+
+	.pp-panel .pp-panel-stamp {
+		width: 10rem;
+		margin: 0 auto;
+	}
+}
+
+.screen-reader-text {
+	border: 0;
+	clip-path: inset(50%);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+	word-wrap: normal !important;
+}
