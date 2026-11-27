@@ -80,6 +80,7 @@ The script removes the `#ddev-generated` marker from `wp-config.php`. Otherwise 
 ```bash
 git submodule update --init   # tests/conformance: vectors and reference tools
 ddev exec php tests/run.php    # Annex A vectors, key store, sign/verify round trip
+ddev wp eval-file tests/wordpress/classic-editor-facts.php   # needs the site
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the conformance checks to run before a merge request.

@@ -53,6 +53,11 @@ wp plugin activate cms-provenance
 wp theme activate provenance-paper
 wp eval-file "$ROOT/demo/import.php" --user=admin
 
+step "WordPress tests"
+for test in "$ROOT"/tests/wordpress/*.php; do
+    wp eval-file "$test"
+done
+
 step "Serve $SITE_URL"
 PHP_CLI_SERVER_WORKERS=4 php -S "127.0.0.1:$PORT" -t "$WP_ROOT" "$ROOT/ci/router.php" >"$ROOT/php-server.log" 2>&1 &
 SERVER_PID=$!

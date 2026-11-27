@@ -39,6 +39,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Classic editor: a fact line that does not parse stays in the meta box after a
+  save instead of being dropped, and facts whose id another post uses stay too.
 - Conformance submodule: `check_site.py` exits with 2 when it finds no
   Documents, instead of passing.
 - Incomplete records (a post without an author) claimed L4; they now claim L1,

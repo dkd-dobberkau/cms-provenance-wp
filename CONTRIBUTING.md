@@ -26,6 +26,7 @@ Run the tests and the conformance checks against your local site:
 
 ```bash
 ddev exec php tests/run.php
+ddev wp eval-file tests/wordpress/classic-editor-facts.php
 cd tests/conformance/reference/python
 uv run python verify_site.py   https://cms-provenance-wp.ddev.site/ --insecure
 uv run python check_endpoint.py https://cms-provenance-wp.ddev.site/ --insecure
@@ -33,7 +34,7 @@ uv run python check_site.py    https://cms-provenance-wp.ddev.site/ --insecure
 uv run python check_facts.py   https://cms-provenance-wp.ddev.site/ --insecure
 ```
 
-All five must pass. A change that alters the canonical text, the hash or the
+All six must pass. A change that alters the canonical text, the hash or the
 signature must still reproduce every vector in `tests/conformance/vectors`
 byte for byte.
 

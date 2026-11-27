@@ -17,6 +17,7 @@ final class FactRepository
     public const FACTS_META = '_cps_facts';
     public const INDEX_META = '_cps_fact_id';
     public const PROBLEMS_META = '_cps_fact_problems';
+    public const TEXT_META = '_cps_facts_text';
 
     /**
      * The Facts that count: valid, and with an id this post holds in the index
@@ -60,12 +61,26 @@ final class FactRepository
      * whose id no other post uses and that appear once in this post. The
      * problems are stored for the editor and returned.
      *
+     * The classic editor's text form cannot store a line that does not parse
+     * as a Fact. It passes the text as entered, which is kept until the next
+     * save without such lines, so the meta box shows that text again instead
+     * of dropping the line. A save from the block editor passes none.
+     *
      * @param list<array<string, mixed>> $entered
      * @param list<string>               $problems problems found before, such as unparsable lines
+     * @param string|null                $unparsedText the text form as entered, when lines of it did not parse
      * @return list<string>
      */
-    public function storeInput(int $postId, array $entered, array $problems = []): array
+    public function storeInput(int $postId, array $entered, array $problems = [], ?string $unparsedText = null): array
     {
+        if ($unparsedText === null || trim($unparsedText) === '') {
+            delete_post_meta($postId, self::TEXT_META);
+        } else {
+            // Kept as entered ("<https://…>" marks a URI object, so no tag stripping);
+            // the meta box escapes it. wp_slash: update_post_meta() unslashes.
+            update_post_meta($postId, self::TEXT_META, wp_slash($unparsedText));
+        }
+
         $clean = array_values(array_map([self::class, 'clean'], array_filter($entered, 'is_array')));
         $owned = [];
         foreach ($clean as $position => $data) {
@@ -148,6 +163,14 @@ final class FactRepository
     }
 
     /** @return list<string> */
+    /** The text form as entered in the classic editor, while lines of it do not parse; null otherwise. */
+    public function unparsedText(int $postId): ?string
+    {
+        $stored = get_post_meta($postId, self::TEXT_META, true);
+
+        return is_string($stored) && $stored !== '' ? $stored : null;
+    }
+
     public function problems(int $postId): array
     {
         $stored = get_post_meta($postId, self::PROBLEMS_META, true);

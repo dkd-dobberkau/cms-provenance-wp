@@ -97,6 +97,7 @@ Block editor sidebar (WordPress 7.1.5), driven through the browser on a new page
 Classic editor (plugin "Classic Editor" 1.x, removed afterwards) and translations:
 
 - The meta box shows in the classic editor and the sidebar script is not loaded. Saving a demo page (4 facts, 4 sources) without changes left its `_cps_facts` and `_cps_sources` byte for byte identical and did not move `lastSubstantiveRevision`. With "substantive revision" ticked it moved; a URI object round-tripped as `<https://…>`; an invalid line was reported; `check_facts.py` 15 facts, 0 findings.
+- Found and fixed: an invalid line was dropped from the meta box on save, so it had to be typed again, and a fact whose id another post uses vanished from the box as well. The box now shows the text as entered while a line does not parse, and otherwise every entered fact. `tests/wordpress/classic-editor-facts.php` (run by `ci/conformance.sh`) calls the save handler and the box as the classic editor does: the line stays in place with backslashes and `<URI>` objects, the valid line counts, the kept text goes once fixed or after a block-editor save. Checked through that script, not again in the browser.
 - German for the plugin (`languages/cms-provenance-de_DE.po`, `.mo`, and the JSON for `assets/sidebar.js`), checked with the admin's language set to German: sidebar, "Fact" button and Site Health in German. Strings in `sidebar.js` must use the literal domain `'cms-provenance'`; with a variable, `wp i18n make-pot` extracts nothing.
 
 Other environments:
@@ -117,7 +118,7 @@ Other environments:
 - **Multisite keys.** All sites of a network share the key directory and so the key. A key per site is not implemented.
 - **nginx** often denies dot-paths. Allow `location ^~ /.well-known/content-provenance`.
 - **`xmp`, `noembed`, `noframes`** contents are decoded by the supplementary-plane shim although the tokenizer treats them as raw text. They do not occur in themes in practice.
-- The classic editor has a meta box with facts as lines of text. A line that does not parse is reported and dropped from the box; it has to be typed again (the sidebar keeps invalid facts editable).
+- The classic editor has a meta box with facts as lines of text. A line that does not parse is reported and not stored as a fact; the box shows the text as entered (`_cps_facts_text`) until a save without such lines, or a save from the block editor, which replaces it.
 - Validation messages from `src/Facts` (framework-free) are English; the surrounding text is translated.
 - **Facts** are anchored only where the quoted words lie inside one text node; the first occurrence is used. A quote containing `|` cannot be entered in the meta box.
 

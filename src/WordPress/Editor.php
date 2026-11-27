@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CmsProvenance\WordPress\WordPress;
 
+use CmsProvenance\WordPress\Facts\Fact;
 use CmsProvenance\WordPress\Facts\FactText;
 
 /**
@@ -85,7 +86,7 @@ final class Editor
         echo '</ul></div>';
         echo '<p><label for="cps_facts"><strong>' . esc_html__('Facts', 'cms-provenance') . '</strong></label>'
             . '<textarea id="cps_facts" name="cps_facts" rows="5" class="widefat code" placeholder="revenue-2025 | 12.4 million EUR | https://example.org/company | revenue | 12400000 | https://example.org/report.pdf | measured">'
-            . esc_textarea(FactText::format($facts->forPost($post->ID))) . '</textarea>'
+            . esc_textarea($facts->unparsedText($post->ID) ?? FactText::format($this->enteredFacts($post->ID))) . '</textarea>'
             . '<span class="description">'
             . esc_html__('One per line: id | quoted words | subject URI | predicate (URI or schema.org term) | object | evidence URI | confidence (measured, estimated, asserted) | valid from | valid until. Fields after the object are optional. Write a URI object as <https://…>. The quoted words must appear in the text exactly as written, within one paragraph and without formatting in between; the first occurrence is marked.', 'cms-provenance')
             . '</span></p>';
@@ -122,8 +123,30 @@ final class Editor
     }
 
     /**
-     * Lines that do not parse are reported and dropped (the text form cannot
-     * keep them); FactRepository::storeInput() checks the rest, including ids
+     * The Facts as entered, also those that do not count yet (an id another
+     * post uses), so a save does not drop them. Entries the block editor
+     * stored that are no valid Fact cannot be written as a line.
+     *
+     * @return list<Fact>
+     */
+    private function enteredFacts(int $postId): array
+    {
+        $facts = [];
+        foreach ($this->plugin->factRepository()->entered($postId) as $data) {
+            try {
+                $facts[] = Fact::fromArray($data);
+            } catch (\InvalidArgumentException) {
+                continue;
+            }
+        }
+
+        return $facts;
+    }
+
+    /**
+     * Lines that do not parse are reported and not stored as Facts; the text
+     * as entered is kept, so the meta box shows them again until they are
+     * fixed. FactRepository::storeInput() checks the rest, including ids
      * another post already uses.
      */
     private function saveFacts(int $postId, string $text): void
@@ -132,7 +155,8 @@ final class Editor
         $this->plugin->factRepository()->storeInput(
             $postId,
             array_map(static fn ($fact): array => $fact->toArray(), $parsed['facts']),
-            $parsed['problems']
+            $parsed['problems'],
+            $parsed['problems'] === [] ? null : $text
         );
     }
 
