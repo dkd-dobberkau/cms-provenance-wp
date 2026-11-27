@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Plugin (M1): provenance records (Layer 1), Ed25519 page signatures (Layer 2)
+  and the audit endpoint `/.well-known/content-provenance` with `/keys`
+  (Layer 4), following the Content Provenance Specification, draft 0.4.
+- WP-CLI: `wp cps backfill`, `wp cps sign-all`, `wp cps keys list|generate|rotate`.
+- Theme `provenance-paper`: block theme modelled on cms-provenance.org, with a
+  record panel filled from the page's own record.
+- DDEV: `ddev setup` installs WordPress with plugin and theme and signs every
+  page; `ddev demo-content` rebuilds the content of demo.cms-provenance.org.
+
+### Fixed
+
+- `wp cps sign-all` is registered under the name the documentation uses
+  (it was `sign_all`).
+
+### Verified
+
+- PHP 8.4 (`Dom\HTMLDocument`), MariaDB 11.8, nginx: `php tests/run.php`
+  (84 checks), `verify_site.py`, `check_endpoint.py`, `check_site.py` (L4).
+  Details in `docs/ARCHITECTURE.md`.

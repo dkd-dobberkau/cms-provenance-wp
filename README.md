@@ -72,9 +72,11 @@ The script removes the `#ddev-generated` marker from `wp-config.php`. Otherwise 
 ### Tests
 
 ```bash
-git submodule add https://github.com/dkd-dobberkau/content-provenance-conformance tests/conformance
-composer test              # php tests/run.php: Annex A vectors, key store, sign/verify round trip
+git submodule update --init   # tests/conformance: vectors and reference tools
+ddev exec php tests/run.php    # Annex A vectors, key store, sign/verify round trip
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the conformance checks to run before a merge request.
 
 `src/Canonicalization` and `src/Signing` are independent of WordPress and are checked byte for byte against the conformance vectors. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for decisions, what was verified, known limits and the roadmap.
 
@@ -91,4 +93,4 @@ Mark content that differs per request inside the page (nonces, greetings) with `
 
 ## License
 
-GPL-2.0-or-later.
+GPL-2.0-or-later, see [LICENSE](LICENSE). The fonts bundled with the theme are licensed under the SIL Open Font License 1.1; see [themes/provenance-paper/readme.txt](themes/provenance-paper/readme.txt).
