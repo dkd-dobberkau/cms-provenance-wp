@@ -66,7 +66,13 @@ The `masterminds/html5` path, on the same DDEV site with the five pages of `ddev
 - `cps_signatures` was emptied before each run, because a matching `render_digest` reuses a stored signature without parsing again. `wp cps sign-all` then signed 5 of 5 pages; `verify_site.py` (5 of 5 valid), `check_endpoint.py` and `check_site.py` (L4) exit with 0.
 - The content hashes of all five pages are identical under PHP 8.1 (Masterminds) and PHP 8.4 (`Dom\HTMLDocument`), each computed from an empty cache.
 
-**Not tested yet:** MySQL, page-cache plugins, CDNs and HTML minifiers, multisite, page builders, subdirectory installs, Apache, the editor UI in a browser, `facts`.
+The editor meta box in the block editor (WordPress 7.1.5), driven through the browser:
+
+- A save without ticks keeps `lastSubstantiveRevision`; sources survive the text round trip byte for byte; the stored signature is dropped and rebuilt on the next anonymous request.
+- "Substantive revision" moves `lastSubstantiveRevision`; "confirm as accurate" sets only `maintainedDate`.
+- Found and fixed: the block editor posts the meta box on every save but never reloads it, so a ticked "substantive revision" stayed ticked and the next typo fix moved `lastSubstantiveRevision` again (09:53:23 → 09:53:39 on a save without changes). `assets/editor.js` now clears both one-shot boxes after a successful save and refreshes the dates from the `cps_provenance` REST field (edit context only); the same two saves leave the date unchanged.
+
+**Not tested yet:** MySQL, page-cache plugins, CDNs and HTML minifiers, multisite, page builders, subdirectory installs, Apache, the classic editor, `facts`.
 
 ## Known limits
 

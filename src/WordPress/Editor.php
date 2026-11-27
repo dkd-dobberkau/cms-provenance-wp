@@ -11,9 +11,17 @@ namespace CmsProvenance\WordPress\WordPress;
  * This is a classic meta box on purpose: it works in the block editor (shown
  * below the content) and in the classic editor, and it is saved by a normal
  * form post. A Gutenberg sidebar panel is the planned replacement.
+ *
+ * The block editor posts the meta box form on every save but never reloads
+ * the box, so a ticked "substantive revision" stayed ticked and turned the
+ * next typo fix into a substantive revision too. assets/editor.js clears the
+ * one-shot checkboxes after each save and refreshes the dates from the
+ * `cps_provenance` REST field.
  */
 final class Editor
 {
+    public const REST_FIELD = 'cps_provenance';
+
     public function __construct(private readonly Plugin $plugin)
     {
     }
@@ -22,6 +30,8 @@ final class Editor
     {
         add_action('add_meta_boxes', [$this, 'addMetaBox']);
         add_action('save_post', [$this, 'save'], 10, 2);
+        add_action('rest_api_init', [$this, 'registerRestField']);
+        add_action('enqueue_block_editor_assets', [$this, 'enqueueBlockEditorScript']);
         add_action('show_user_profile', [$this, 'profileField']);
         add_action('edit_user_profile', [$this, 'profileField']);
         add_action('personal_options_update', [$this, 'saveProfile']);
@@ -37,20 +47,26 @@ final class Editor
 
     public function render(\WP_Post $post): void
     {
-        $document = $this->plugin->repository()->find($post->ID);
+        $status = $this->status($post->ID);
         wp_nonce_field('cps_save_' . $post->ID, 'cps_nonce');
 
-        if ($document !== null) {
+        $rows = [
+            'firstPublished' => __('First published', 'cms-provenance'),
+            'lastSubstantiveRevision' => __('Last substantive revision', 'cms-provenance'),
+            'maintainedDate' => __('Confirmed as accurate', 'cms-provenance'),
+        ];
+        echo '<p data-cps-none' . ($status === null ? '' : ' hidden') . '>'
+            . esc_html__('The record is created when the post is first published.', 'cms-provenance') . '</p>';
+        echo '<p data-cps-dates' . ($status === null ? ' hidden' : '') . '>';
+        foreach ($rows as $field => $label) {
             printf(
-                '<p><strong>%s</strong><br>%s<br><strong>%s</strong><br>%s</p>',
-                esc_html__('First published', 'cms-provenance'),
-                esc_html(RecordBuilder::rfc3339((string) $document->first_published_at)),
-                esc_html__('Last substantive revision', 'cms-provenance'),
-                esc_html(RecordBuilder::rfc3339((string) $document->last_substantive_at))
+                '<strong>%s</strong><br><span data-cps-field="%s">%s</span><br>',
+                esc_html($label),
+                esc_attr($field),
+                esc_html($status[$field] ?? '–')
             );
-        } else {
-            echo '<p>' . esc_html__('The record is created when the post is first published.', 'cms-provenance') . '</p>';
         }
+        echo '</p>';
 
         echo '<p><label><input type="checkbox" name="cps_substantive" value="1"> '
             . esc_html__('This save is a substantive revision', 'cms-provenance') . '</label><br><span class="description">'
@@ -89,6 +105,57 @@ final class Editor
         if (!empty($_POST['cps_maintained'])) {
             $repository->confirmMaintained($postId);
         }
+    }
+
+    /** Read-only REST field, edit context only, so the editor can refresh the box after a save. */
+    public function registerRestField(): void
+    {
+        register_rest_field($this->plugin->postTypes(), self::REST_FIELD, [
+            'get_callback' => fn (array $post): ?array => current_user_can('edit_post', (int) $post['id']) ? $this->status((int) $post['id']) : null,
+            'schema' => [
+                'description' => 'Provenance record dates (RFC 3339, UTC); null before first publication.',
+                'type' => ['object', 'null'],
+                'context' => ['edit'],
+                'readonly' => true,
+                'properties' => [
+                    'firstPublished' => ['type' => 'string'],
+                    'lastSubstantiveRevision' => ['type' => 'string'],
+                    'maintainedDate' => ['type' => ['string', 'null']],
+                ],
+            ],
+        ]);
+    }
+
+    public function enqueueBlockEditorScript(): void
+    {
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if ($screen === null || !in_array($screen->post_type, $this->plugin->postTypes(), true)) {
+            return;
+        }
+
+        wp_enqueue_script(
+            'cms-provenance-editor',
+            plugins_url('assets/editor.js', CMS_PROVENANCE_FILE),
+            ['wp-data', 'wp-core-data', 'wp-api-fetch'],
+            CMS_PROVENANCE_VERSION,
+            ['in_footer' => true]
+        );
+        wp_localize_script('cms-provenance-editor', 'cmsProvenanceEditor', ['field' => self::REST_FIELD]);
+    }
+
+    /** @return array{firstPublished: string, lastSubstantiveRevision: string, maintainedDate: ?string}|null */
+    private function status(int $postId): ?array
+    {
+        $document = $this->plugin->repository()->find($postId);
+        if ($document === null) {
+            return null;
+        }
+
+        return [
+            'firstPublished' => RecordBuilder::rfc3339((string) $document->first_published_at),
+            'lastSubstantiveRevision' => RecordBuilder::rfc3339((string) $document->last_substantive_at),
+            'maintainedDate' => empty($document->maintained_at) ? null : RecordBuilder::rfc3339((string) $document->maintained_at),
+        ];
     }
 
     public function profileField(\WP_User $user): void
