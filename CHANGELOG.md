@@ -39,6 +39,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Conformance submodule: `check_site.py` exits with 2 when it finds no
+  Documents, instead of passing.
 - Incomplete records (a post without an author) claimed L4; they now claim L1,
   and the audit endpoint claims the lowest level among its documents instead
   of L4 whenever all were signed.
