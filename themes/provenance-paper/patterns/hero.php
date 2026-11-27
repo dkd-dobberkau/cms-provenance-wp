@@ -3,7 +3,7 @@
  * Title: Hero with record card and stamp
  * Slug: provenance-paper/hero
  * Categories: provenance-paper, banner
- * Description: Large serif headline, lead text, two buttons, a tilted record card and a stamp.
+ * Description: Large serif headline, lead text, two buttons, an example record card and a stamp that shows the level the audit endpoint claims for the site (filled by assets/js/record-panel.js).
  */
 $endpoint = home_url('/.well-known/content-provenance');
 ?>
@@ -44,22 +44,22 @@ $endpoint = home_url('/.well-known/content-provenance');
 
 		<!-- wp:column {"verticalAlignment":"center","width":"42%"} -->
 		<div class="wp-block-column is-vertically-aligned-center" style="flex-basis:42%">
-			<!-- wp:group {"className":"is-style-stamp","style":{"spacing":{"margin":{"left":"auto","bottom":"var:preset|spacing|40"}}},"layout":{"type":"default"}} -->
-			<div class="wp-block-group is-style-stamp" style="margin-left:auto;margin-bottom:var(--wp--preset--spacing--40)">
+			<!-- wp:group {"className":"is-style-stamp pp-site-stamp","style":{"spacing":{"margin":{"left":"auto","bottom":"var:preset|spacing|40"}}},"layout":{"type":"default"}} -->
+			<div class="wp-block-group is-style-stamp pp-site-stamp" style="margin-left:auto;margin-bottom:var(--wp--preset--spacing--40)">
 				<!-- wp:paragraph {"className":"pp-stamp-label"} -->
-				<p class="pp-stamp-label"><?php echo esc_html__('Signed', 'provenance-paper'); ?></p>
+				<p class="pp-stamp-label"><?php echo esc_html__('Site', 'provenance-paper'); ?></p>
 				<!-- /wp:paragraph -->
 				<!-- wp:paragraph {"className":"pp-stamp-level"} -->
-				<p class="pp-stamp-level">L4</p>
+				<p class="pp-stamp-level">L–</p>
 				<!-- /wp:paragraph -->
 				<!-- wp:paragraph {"className":"pp-stamp-note"} -->
-				<p class="pp-stamp-note">Ed25519</p>
+				<p class="pp-stamp-note"><?php echo esc_html__('audit endpoint', 'provenance-paper'); ?></p>
 				<!-- /wp:paragraph -->
 			</div>
 			<!-- /wp:group -->
 
-			<!-- wp:code {"className":"is-style-record-card"} -->
-			<pre class="wp-block-code is-style-record-card"><code>{
+			<!-- wp:code {"className":"is-style-record-card pp-record-example"} -->
+			<pre class="wp-block-code is-style-record-card pp-record-example"><code>{
   "@type": "BlogPosting",
   "datePublished": "2026-11-26T21:49:38Z",
   "lastSubstantiveRevision": "2026-11-26T21:49:38Z",

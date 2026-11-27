@@ -47,6 +47,8 @@ add_action('wp_enqueue_scripts', static function (): void {
         'notSigned' => __('not signed', 'provenance-paper'),
         /* translators: %s: date the source was accessed */
         'accessed' => __('accessed %s', 'provenance-paper'),
+        'noListing' => __('no listing', 'provenance-paper'),
+        'endpoint' => home_url('/.well-known/content-provenance'),
     ]);
 });
 

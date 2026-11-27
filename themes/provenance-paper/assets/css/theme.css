@@ -556,3 +556,9 @@ body:not(.pp-is-signed) .pp-panel .pp-panel-stamp {
 	width: 1px;
 	word-wrap: normal !important;
 }
+
+/* The hero card shows made-up values; say so. */
+.wp-block-code.is-style-record-card.pp-record-example::before {
+	content: "Example";
+	background: var(--pp-muted);
+}

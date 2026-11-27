@@ -19,6 +19,8 @@
       signedWith: 'signed with %s',
       notSigned: 'not signed',
       accessed: 'accessed %s',
+      noListing: 'no listing',
+      endpoint: '',
     },
     window.provenancePaperPanel || {},
   );
@@ -105,6 +107,30 @@
   };
 
   const asList = (value) => (Array.isArray(value) ? value : value ? [value] : []);
+
+  // The hero pattern's site stamp: the level the audit endpoint claims for the
+  // whole site. Independent of the page's own record, so it runs on every page.
+  const renderSiteStamp = async () => {
+    const stamp = document.querySelector('.pp-site-stamp');
+    const endpoint = httpUrl(labels.endpoint || '');
+    if (!stamp || !endpoint) return;
+    const put = (className, text) => {
+      const node = stamp.querySelector(className);
+      if (node) node.textContent = text;
+    };
+    try {
+      const response = await fetch(endpoint, { headers: { Accept: 'application/json' } });
+      const listing = response.ok ? await response.json() : null;
+      if (!listing || listing.cpsConformance === undefined) throw new Error(`HTTP ${response.status}`);
+      put('.pp-stamp-level', `L${listing.cpsConformance}`);
+    } catch (error) {
+      put('.pp-stamp-level', 'L–');
+      put('.pp-stamp-note', labels.noListing);
+      console.warn('[provenance-paper] Audit endpoint not readable', error);
+    }
+  };
+
+  renderSiteStamp();
 
   const record = findRecord();
   if (!record) return;

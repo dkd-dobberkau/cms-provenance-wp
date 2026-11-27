@@ -29,7 +29,13 @@ All notable changes to this project are documented here. The format follows
 - Pages were served unsigned without any warning when the key directory was
   missing or the key unusable; `wp cps sign-all` reported each page as
   "rendered but not signed" instead of naming the cause. It now stops early.
-
+- Block editor: "This save is a substantive revision" and "Confirm the content
+  as still accurate" stayed ticked after saving, so the next save counted as
+  substantive again. Both are cleared after each save, and the box shows the
+  current dates (new read-only REST field `cps_provenance`, edit context).
+- Theme: the hero stamp claimed "Signed L4" as fixed text. It now shows the
+  level the audit endpoint claims for the site, and the hero record card is
+  labelled as an example.
 - `wp cps sign-all` is registered under the name the documentation uses
   (it was `sign_all`).
 
