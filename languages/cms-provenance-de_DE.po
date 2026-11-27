@@ -1,0 +1,357 @@
+# Copyright (C) 2026 
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: CMS Provenance 0.1.0-dev\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/html\n"
+"Last-Translator: CMS Provenance contributors\n"
+"Language-Team: German\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: de_DE\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-11-27T11:44:30+01:00\n"
+"PO-Revision-Date: 2026-11-27 13:00+0100\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: cms-provenance\n"
+
+#. Plugin Name of the plugin
+#: cms-provenance.php
+msgid "CMS Provenance"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: cms-provenance.php
+msgid "https://cms-provenance.org"
+msgstr ""
+
+#. Description of the plugin
+#: cms-provenance.php
+msgid "Verifiable provenance for WordPress content: provenance records, Ed25519 signatures and a well-known audit endpoint, following the Content Provenance Specification (draft 0.4)."
+msgstr "Überprüfbare Herkunft für WordPress-Inhalte: Herkunftsnachweise, Ed25519-Signaturen und ein Audit-Endpunkt unter .well-known, nach der Content Provenance Specification (Entwurf 0.4)."
+
+#: src/WordPress/BlockEditor.php:122
+#: src/WordPress/Editor.php:56
+#: assets/sidebar.js:99
+msgid "The record is created when the post is first published."
+msgstr "Der Nachweis entsteht, wenn der Beitrag zum ersten Mal veröffentlicht wird."
+
+#: src/WordPress/Editor.php:41
+#: src/WordPress/Editor.php:175
+#: src/WordPress/Health.php:167
+#: assets/sidebar.js:216
+msgid "Provenance"
+msgstr "Provenienz"
+
+#: src/WordPress/Editor.php:51
+#: assets/sidebar.js:103
+msgid "First published"
+msgstr "Erstveröffentlichung"
+
+#: src/WordPress/Editor.php:52
+#: assets/sidebar.js:104
+msgid "Last substantive revision"
+msgstr "Letzte inhaltliche Überarbeitung"
+
+#: src/WordPress/Editor.php:53
+#: assets/sidebar.js:105
+msgid "Confirmed as accurate"
+msgstr "Als zutreffend bestätigt"
+
+#: src/WordPress/Editor.php:69
+#: assets/sidebar.js:219
+msgid "This save is a substantive revision"
+msgstr "Dieses Speichern ist eine inhaltliche Überarbeitung"
+
+#: src/WordPress/Editor.php:70
+msgid "Leave unchecked for typo fixes and technical saves."
+msgstr "Für Tippfehler und technisches Speichern nicht anhaken."
+
+#: src/WordPress/Editor.php:72
+#: assets/sidebar.js:225
+msgid "Confirm the content as still accurate"
+msgstr "Inhalt als weiterhin zutreffend bestätigen"
+
+#: src/WordPress/Editor.php:74
+#: assets/sidebar.js:256
+msgid "Sources"
+msgstr "Quellen"
+
+#: src/WordPress/Editor.php:77
+msgid "One per line: URL | description | access date (YYYY-MM-DD)."
+msgstr "Eine pro Zeile: URL | Beschreibung | Abrufdatum (JJJJ-MM-TT)."
+
+#: src/WordPress/Editor.php:86
+#: assets/sidebar.js:231
+msgid "Facts"
+msgstr "Fakten"
+
+#: src/WordPress/Editor.php:90
+msgid "One per line: id | quoted words | subject URI | predicate (URI or schema.org term) | object | evidence URI | confidence (measured, estimated, asserted) | valid from | valid until. Fields after the object are optional. Write a URI object as <https://…>. The quoted words must appear in the text exactly as written, within one paragraph and without formatting in between; the first occurrence is marked."
+msgstr "Einer pro Zeile: ID | zitierte Wörter | Subjekt-URI | Prädikat (URI oder schema.org-Begriff) | Objekt | Beleg-URI | Konfidenz (measured, estimated, asserted) | gültig ab | gültig bis. Die Felder nach dem Objekt sind optional. Ein URI-Objekt als <https://…> schreiben. Die zitierten Wörter müssen genau so im Text stehen, innerhalb eines Absatzes und ohne Formatierung dazwischen; markiert wird das erste Vorkommen."
+
+#: src/WordPress/Editor.php:176
+msgid "External identity"
+msgstr "Externe Identität"
+
+#: src/WordPress/Editor.php:179
+msgid "ORCID or profile URL, published as the author URI. Without one, an opaque identifier is used."
+msgstr "ORCID oder Profil-URL, wird als Autoren-URI veröffentlicht. Ohne Angabe wird eine nichtssagende Kennung verwendet."
+
+#: src/WordPress/FactRepository.php:75
+#, php-format
+msgid "Fact %1$d: %2$s"
+msgstr "Fakt %1$d: %2$s"
+
+#: src/WordPress/FactRepository.php:79
+#, php-format
+msgid "Fact %1$d: the id %2$s is used twice on this page."
+msgstr "Fakt %1$d: Die ID %2$s kommt auf dieser Seite zweimal vor."
+
+#: src/WordPress/FactRepository.php:84
+#, php-format
+msgid "Fact %1$d: %2$s is already used by \"%3$s\" (ID %4$d); fact ids must be unique across the site."
+msgstr "Fakt %1$d: %2$s wird schon von „%3$s“ (ID %4$d) verwendet; Fakt-IDs müssen auf der ganzen Website eindeutig sein."
+
+#: src/WordPress/Health.php:38
+#, php-format
+msgid "CMS_PROVENANCE_KEY_DIR points to %s."
+msgstr "CMS_PROVENANCE_KEY_DIR zeigt auf %s."
+
+#: src/WordPress/Health.php:39
+#, php-format
+msgid "CMS_PROVENANCE_KEY_DIR is not defined, so the plugin looks in %s."
+msgstr "CMS_PROVENANCE_KEY_DIR ist nicht definiert, deshalb sucht das Plugin in %s."
+
+#: src/WordPress/Health.php:44
+msgid "The signing keys cannot be read"
+msgstr "Die Signaturschlüssel sind nicht lesbar"
+
+#: src/WordPress/Health.php:50
+msgid "No active signing key: pages are served unsigned"
+msgstr "Kein aktiver Signaturschlüssel: Seiten werden unsigniert ausgeliefert"
+
+#: src/WordPress/Health.php:51
+msgid "Every page still carries a provenance record, but without a signature it reaches only level L2."
+msgstr "Jede Seite trägt weiterhin einen Herkunftsnachweis, erreicht ohne Signatur aber nur Stufe L2."
+
+#: src/WordPress/Health.php:52
+msgid "Restore the key directory from a backup, or create a key with \"wp cps keys generate\"."
+msgstr "Das Schlüsselverzeichnis aus einer Sicherung wiederherstellen oder mit „wp cps keys generate“ einen Schlüssel anlegen."
+
+#: src/WordPress/Health.php:63
+msgid "The signing key cannot be used: pages are served unsigned"
+msgstr "Der Signaturschlüssel ist nicht verwendbar: Seiten werden unsigniert ausgeliefert"
+
+#: src/WordPress/Health.php:64
+#, php-format
+msgid "Key %1$s: %2$s"
+msgstr "Schlüssel %1$s: %2$s"
+
+#: src/WordPress/Health.php:71
+msgid "The signing key is damaged: pages are served unsigned"
+msgstr "Der Signaturschlüssel ist beschädigt: Seiten werden unsigniert ausgeliefert"
+
+#: src/WordPress/Health.php:72
+#, php-format
+msgid "The private and the public part of key %s do not belong together."
+msgstr "Privater und öffentlicher Teil von Schlüssel %s gehören nicht zusammen."
+
+#: src/WordPress/Health.php:79
+msgid "The signing key lies inside the web root"
+msgstr "Der Signaturschlüssel liegt im Webroot"
+
+#: src/WordPress/Health.php:80
+#, php-format
+msgid "Key %1$s is in %2$s, below the WordPress directory. Only Apache honours the protection file there; nginx and other servers may deliver it. Define CMS_PROVENANCE_KEY_DIR in wp-config.php with a directory outside the web root."
+msgstr "Schlüssel %1$s liegt in %2$s, unterhalb des WordPress-Verzeichnisses. Nur Apache beachtet die Schutzdatei dort; nginx und andere Server liefern ihn womöglich aus. CMS_PROVENANCE_KEY_DIR in der wp-config.php auf ein Verzeichnis außerhalb des Webroots setzen."
+
+#: src/WordPress/Health.php:86
+msgid "Pages are signed with an active key"
+msgstr "Seiten werden mit einem aktiven Schlüssel signiert"
+
+#: src/WordPress/Health.php:87
+#, php-format
+msgid "Key %1$s can sign. %2$s"
+msgstr "Schlüssel %1$s kann signieren. %2$s"
+
+#: src/WordPress/Health.php:102
+msgid "The audit endpoint could not be checked"
+msgstr "Der Audit-Endpunkt ließ sich nicht prüfen"
+
+#: src/WordPress/Health.php:102
+#, php-format
+msgid "Request to %1$s failed: %2$s"
+msgstr "Anfrage an %1$s fehlgeschlagen: %2$s"
+
+#: src/WordPress/Health.php:108
+msgid "The audit endpoint is reachable"
+msgstr "Der Audit-Endpunkt ist erreichbar"
+
+#: src/WordPress/Health.php:108
+#, php-format
+msgid "%s answers with the document listing."
+msgstr "%s antwortet mit der Dokumentliste."
+
+#: src/WordPress/Health.php:113
+msgid "The audit endpoint is not reachable"
+msgstr "Der Audit-Endpunkt ist nicht erreichbar"
+
+#: src/WordPress/Health.php:114
+#, php-format
+msgid "%1$s answered with HTTP %2$d instead of the document listing. The web server has to pass this path to WordPress; nginx and PHP's built-in server need a rule for it (see the README)."
+msgstr "%1$s antwortete mit HTTP %2$d statt mit der Dokumentliste. Der Webserver muss diesen Pfad an WordPress weitergeben; nginx und der eingebaute PHP-Server brauchen dafür eine Regel (siehe README)."
+
+#: src/WordPress/Health.php:125
+msgid "CMS Provenance signing key"
+msgstr "CMS Provenance: Signaturschlüssel"
+
+#: src/WordPress/Health.php:129
+msgid "CMS Provenance audit endpoint"
+msgstr "CMS Provenance: Audit-Endpunkt"
+
+#: src/WordPress/Health.php:145
+msgid "CMS Provenance could not create a signing key:"
+msgstr "CMS Provenance konnte keinen Signaturschlüssel anlegen:"
+
+#: src/WordPress/Health.php:169
+msgid "Open the audit endpoint"
+msgstr "Audit-Endpunkt öffnen"
+
+#: assets/sidebar.js:70
+#: assets/sidebar.js:75
+msgid "Fact"
+msgstr "Fakt"
+
+#: assets/sidebar.js:79
+msgid "Select the words the fact quotes, then press \"Fact\"."
+msgstr "Die Wörter markieren, die der Fakt zitiert, dann auf „Fakt“ klicken."
+
+#: assets/sidebar.js:88
+#, js-format
+msgid "Fact \"%s\" added. Describe it in the Provenance panel."
+msgstr "Fakt „%s“ angelegt. Im Panel „Provenienz“ beschreiben."
+
+#: assets/sidebar.js:112
+#, js-format
+msgid "Fact %d"
+msgstr "Fakt %d"
+
+#: assets/sidebar.js:120
+msgid "Quoted words"
+msgstr "Zitierte Wörter"
+
+#: assets/sidebar.js:120
+msgid "Exactly as in the text, within one paragraph."
+msgstr "Genau wie im Text, innerhalb eines Absatzes."
+
+#: assets/sidebar.js:121
+msgid "Id"
+msgstr "ID"
+
+#: assets/sidebar.js:121
+msgid "Letters, digits, \"-\" and \"_\"; unique across the site."
+msgstr "Buchstaben, Ziffern, „-“ und „_“; auf der ganzen Website eindeutig."
+
+#: assets/sidebar.js:122
+msgid "Subject (URI)"
+msgstr "Subjekt (URI)"
+
+#: assets/sidebar.js:123
+msgid "Predicate"
+msgstr "Prädikat"
+
+#: assets/sidebar.js:123
+msgid "A URI, or a schema.org term such as foundingDate."
+msgstr "Eine URI oder ein schema.org-Begriff wie foundingDate."
+
+#: assets/sidebar.js:125
+msgid "Object"
+msgstr "Objekt"
+
+#: assets/sidebar.js:131
+msgid "The object is a URI"
+msgstr "Das Objekt ist eine URI"
+
+#: assets/sidebar.js:135
+msgid "Evidence (URI)"
+msgstr "Beleg (URI)"
+
+#: assets/sidebar.js:137
+msgid "Confidence"
+msgstr "Konfidenz"
+
+#: assets/sidebar.js:141
+msgid "measured"
+msgstr "gemessen"
+
+#: assets/sidebar.js:142
+msgid "estimated"
+msgstr "geschätzt"
+
+#: assets/sidebar.js:143
+msgid "asserted"
+msgstr "behauptet"
+
+#: assets/sidebar.js:147
+msgid "Valid from"
+msgstr "Gültig ab"
+
+#: assets/sidebar.js:148
+msgid "Valid until"
+msgstr "Gültig bis"
+
+#: assets/sidebar.js:149
+msgid "Remove fact"
+msgstr "Fakt entfernen"
+
+#: assets/sidebar.js:155
+msgid "URL"
+msgstr "URL"
+
+#: assets/sidebar.js:156
+msgid "What it supports"
+msgstr "Was sie belegt"
+
+#: assets/sidebar.js:157
+msgid "Accessed"
+msgstr "Abgerufen"
+
+#: assets/sidebar.js:158
+msgid "Remove source"
+msgstr "Quelle entfernen"
+
+#: assets/sidebar.js:200
+#, js-format
+msgid "Provenance: %s"
+msgstr "Provenienz: %s"
+
+#: assets/sidebar.js:200
+msgid "the revision could not be recorded."
+msgstr "die Überarbeitung konnte nicht erfasst werden."
+
+#: assets/sidebar.js:220
+msgid "Leave unchecked for typo fixes and technical saves. Applies to the next save only."
+msgstr "Für Tippfehler und technisches Speichern nicht anhaken. Gilt nur für das nächste Speichern."
+
+#: assets/sidebar.js:226
+msgid "Applies to the next save only."
+msgstr "Gilt nur für das nächste Speichern."
+
+#: assets/sidebar.js:233
+msgid "Not published until fixed:"
+msgstr "Erst nach der Korrektur veröffentlicht:"
+
+#: assets/sidebar.js:235
+msgid "Select words in the text and press \"Fact\" in the toolbar, or add one here."
+msgstr "Wörter im Text markieren und in der Werkzeugleiste auf „Fakt“ klicken, oder hier einen anlegen."
+
+#: assets/sidebar.js:254
+msgid "Add fact"
+msgstr "Fakt hinzufügen"
+
+#: assets/sidebar.js:266
+msgid "Add source"
+msgstr "Quelle hinzufügen"
+

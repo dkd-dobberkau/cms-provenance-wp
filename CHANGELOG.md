@@ -29,6 +29,8 @@ All notable changes to this project are documented here. The format follows
   substantive revision, confirm as accurate, facts and sources as fields) and a
   "Fact" button in the formatting menu that turns selected words into a new
   fact. The meta box remains for the classic editor only.
+- Plugin: German translation (PHP and the block editor sidebar); the plugin
+  loads its own `languages/` folder.
 - Theme: German translation; SVG favicon when no site icon is set; the 404
   page text is translatable.
 - Health checks (Site Health, admin notice, `wp cps check`): no active key,

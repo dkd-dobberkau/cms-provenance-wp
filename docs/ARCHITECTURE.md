@@ -94,7 +94,12 @@ Block editor sidebar (WordPress 7.1.5), driven through the browser on a new page
 - `_cps_facts` and `_cps_sources` are not in the public REST view (edit context only).
 - Theme in German (site language de_DE): status, stamp, panel, note, footer and the 404 page translated.
 
-**Not tested yet:** MySQL, page-cache plugins, CDNs and HTML minifiers, multisite, page builders, subdirectory installs, Apache, the classic editor.
+Classic editor (plugin "Classic Editor" 1.x, removed afterwards) and translations:
+
+- The meta box shows in the classic editor and the sidebar script is not loaded. Saving a demo page (4 facts, 4 sources) without changes left its `_cps_facts` and `_cps_sources` byte for byte identical and did not move `lastSubstantiveRevision`. With "substantive revision" ticked it moved; a URI object round-tripped as `<https://…>`; an invalid line was reported; `check_facts.py` 15 facts, 0 findings.
+- German for the plugin (`languages/cms-provenance-de_DE.po`, `.mo`, and the JSON for `assets/sidebar.js`), checked with the admin's language set to German: sidebar, "Fact" button and Site Health in German. Strings in `sidebar.js` must use the literal domain `'cms-provenance'`; with a variable, `wp i18n make-pot` extracts nothing.
+
+**Not tested yet:** MySQL, page-cache plugins, CDNs and HTML minifiers, multisite, page builders, subdirectory installs, Apache.
 
 ## Known limits
 
@@ -103,7 +108,8 @@ Block editor sidebar (WordPress 7.1.5), driven through the browser on a new page
 - **Subdirectory installs.** `.well-known` must be at the host root (RFC 8615); the web server has to route it to WordPress.
 - **nginx** often denies dot-paths. Allow `location ^~ /.well-known/content-provenance`.
 - **`xmp`, `noembed`, `noframes`** contents are decoded by the supplementary-plane shim although the tokenizer treats them as raw text. They do not occur in themes in practice.
-- The classic editor has a meta box with facts as lines of text; it has not been tested in a browser.
+- The classic editor has a meta box with facts as lines of text. A line that does not parse is reported and dropped from the box; it has to be typed again (the sidebar keeps invalid facts editable).
+- Validation messages from `src/Facts` (framework-free) are English; the surrounding text is translated.
 - **Facts** are anchored only where the quoted words lie inside one text node; the first occurrence is used. A quote containing `|` cannot be entered in the meta box.
 
 ## Roadmap

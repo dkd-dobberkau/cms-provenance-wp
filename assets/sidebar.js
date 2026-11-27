@@ -30,7 +30,6 @@
   const FIELD = config.restField || 'cps_provenance';
   const PANEL = 'provenance';
   const PANEL_ID = `cms-provenance/${PANEL}`;
-  const domain = 'cms-provenance';
 
   // The toolbar button asks the panel to open a fact; the panel listens.
   const openListeners = new Set();
@@ -68,16 +67,16 @@
   // ---------------------------------------------------------------- toolbar
 
   registerFormatType('cms-provenance/fact', {
-    title: __('Fact', domain),
+    title: __('Fact', 'cms-provenance'),
     tagName: 'span',
     className: 'cps-fact-marker', // never applied: the button only reads the selection
     edit: ({ value }) => el(RichTextToolbarButton, {
       icon: 'tag',
-      title: __('Fact', domain),
+      title: __('Fact', 'cms-provenance'),
       onClick: () => {
         const quote = value.text.slice(value.start, value.end).replace(/\s+/g, ' ').trim();
         if (!quote) {
-          dispatch('core/notices').createWarningNotice(__('Select the words the fact quotes, then press "Fact".', domain), { type: 'snackbar' });
+          dispatch('core/notices').createWarningNotice(__('Select the words the fact quotes, then press "Fact".', 'cms-provenance'), { type: 'snackbar' });
           return;
         }
         const facts = listOf(editedMeta()[FACTS]);
@@ -86,7 +85,7 @@
         openPanel();
         requestOpen(facts.length);
         dispatch('core/notices').createInfoNotice(
-          sprintf(__('Fact "%s" added. Describe it in the Provenance panel.', domain), quote),
+          sprintf(__('Fact "%s" added. Describe it in the Provenance panel.', 'cms-provenance'), quote),
           { type: 'snackbar' },
         );
       },
@@ -97,20 +96,20 @@
 
   const Dates = ({ record }) => {
     if (!record) {
-      return el('p', { className: 'cps-muted' }, __('The record is created when the post is first published.', domain));
+      return el('p', { className: 'cps-muted' }, __('The record is created when the post is first published.', 'cms-provenance'));
     }
     const row = (label, value) => el(Fragment, null, el('dt', null, label), el('dd', null, value || '–'));
     return el('dl', { className: 'cps-dates' },
-      row(__('First published', domain), record.firstPublished),
-      row(__('Last substantive revision', domain), record.lastSubstantiveRevision),
-      row(__('Confirmed as accurate', domain), record.maintainedDate));
+      row(__('First published', 'cms-provenance'), record.firstPublished),
+      row(__('Last substantive revision', 'cms-provenance'), record.lastSubstantiveRevision),
+      row(__('Confirmed as accurate', 'cms-provenance'), record.maintainedDate));
   };
 
   const FactEditor = ({ fact, index, open, onToggle, onChange, onRemove }) => {
     const set = (key) => (value) => onChange({ ...fact, [key]: value });
     const isUri = fact.object !== null && typeof fact.object === 'object';
     const objectValue = isUri ? fact.object['@id'] || '' : fact.object || '';
-    const title = fact.text ? `“${fact.text}”` : sprintf(__('Fact %d', domain), index + 1);
+    const title = fact.text ? `“${fact.text}”` : sprintf(__('Fact %d', 'cms-provenance'), index + 1);
 
     return el('div', { className: 'cps-fact-card' },
       el(Button, {
@@ -118,45 +117,45 @@
       }, title),
       fact.id ? el('code', { className: 'cps-fact-id' }, `#fact-${fact.id}`) : null,
       open && el('div', { className: 'cps-fact-fields' },
-        el(TextareaControl, { label: __('Quoted words', domain), help: __('Exactly as in the text, within one paragraph.', domain), value: fact.text || '', onChange: set('text'), rows: 2 }),
-        el(TextControl, { label: __('Id', domain), help: __('Letters, digits, "-" and "_"; unique across the site.', domain), value: fact.id || '', onChange: set('id') }),
-        el(TextControl, { label: __('Subject (URI)', domain), type: 'url', value: fact.subject || '', onChange: set('subject'), placeholder: 'https://www.wikidata.org/entity/…' }),
-        el(TextControl, { label: __('Predicate', domain), help: __('A URI, or a schema.org term such as foundingDate.', domain), value: fact.predicate || '', onChange: set('predicate') }),
+        el(TextareaControl, { label: __('Quoted words', 'cms-provenance'), help: __('Exactly as in the text, within one paragraph.', 'cms-provenance'), value: fact.text || '', onChange: set('text'), rows: 2 }),
+        el(TextControl, { label: __('Id', 'cms-provenance'), help: __('Letters, digits, "-" and "_"; unique across the site.', 'cms-provenance'), value: fact.id || '', onChange: set('id') }),
+        el(TextControl, { label: __('Subject (URI)', 'cms-provenance'), type: 'url', value: fact.subject || '', onChange: set('subject'), placeholder: 'https://www.wikidata.org/entity/…' }),
+        el(TextControl, { label: __('Predicate', 'cms-provenance'), help: __('A URI, or a schema.org term such as foundingDate.', 'cms-provenance'), value: fact.predicate || '', onChange: set('predicate') }),
         el(TextControl, {
-          label: __('Object', domain),
+          label: __('Object', 'cms-provenance'),
           type: isUri ? 'url' : 'text',
           value: objectValue,
           onChange: (value) => onChange({ ...fact, object: isUri ? { '@id': value } : value }),
         }),
         el(ToggleControl, {
-          label: __('The object is a URI', domain),
+          label: __('The object is a URI', 'cms-provenance'),
           checked: isUri,
           onChange: (checked) => onChange({ ...fact, object: checked ? { '@id': objectValue } : objectValue }),
         }),
-        el(TextControl, { label: __('Evidence (URI)', domain), type: 'url', value: fact.evidence || '', onChange: set('evidence') }),
+        el(TextControl, { label: __('Evidence (URI)', 'cms-provenance'), type: 'url', value: fact.evidence || '', onChange: set('evidence') }),
         el(SelectControl, {
-          label: __('Confidence', domain),
+          label: __('Confidence', 'cms-provenance'),
           value: fact.confidence || '',
           options: [
             { label: '–', value: '' },
-            { label: __('measured', domain), value: 'measured' },
-            { label: __('estimated', domain), value: 'estimated' },
-            { label: __('asserted', domain), value: 'asserted' },
+            { label: __('measured', 'cms-provenance'), value: 'measured' },
+            { label: __('estimated', 'cms-provenance'), value: 'estimated' },
+            { label: __('asserted', 'cms-provenance'), value: 'asserted' },
           ],
           onChange: set('confidence'),
         }),
-        el(TextControl, { label: __('Valid from', domain), type: 'date', value: fact.validFrom || '', onChange: set('validFrom') }),
-        el(TextControl, { label: __('Valid until', domain), type: 'date', value: fact.validUntil || '', onChange: set('validUntil') }),
-        el(Button, { variant: 'secondary', isDestructive: true, onClick: onRemove }, __('Remove fact', domain))));
+        el(TextControl, { label: __('Valid from', 'cms-provenance'), type: 'date', value: fact.validFrom || '', onChange: set('validFrom') }),
+        el(TextControl, { label: __('Valid until', 'cms-provenance'), type: 'date', value: fact.validUntil || '', onChange: set('validUntil') }),
+        el(Button, { variant: 'secondary', isDestructive: true, onClick: onRemove }, __('Remove fact', 'cms-provenance'))));
   };
 
   const SourceEditor = ({ source, onChange, onRemove }) => {
     const set = (key) => (value) => onChange({ ...source, [key]: value });
     return el('div', { className: 'cps-source-card' },
-      el(TextControl, { label: __('URL', domain), type: 'url', value: source.url || '', onChange: set('url') }),
-      el(TextControl, { label: __('What it supports', domain), value: source.name || '', onChange: set('name') }),
-      el(TextControl, { label: __('Accessed', domain), type: 'date', value: source.accessDate || '', onChange: set('accessDate') }),
-      el(Button, { variant: 'link', isDestructive: true, onClick: onRemove }, __('Remove source', domain)));
+      el(TextControl, { label: __('URL', 'cms-provenance'), type: 'url', value: source.url || '', onChange: set('url') }),
+      el(TextControl, { label: __('What it supports', 'cms-provenance'), value: source.name || '', onChange: set('name') }),
+      el(TextControl, { label: __('Accessed', 'cms-provenance'), type: 'date', value: source.accessDate || '', onChange: set('accessDate') }),
+      el(Button, { variant: 'link', isDestructive: true, onClick: onRemove }, __('Remove source', 'cms-provenance')));
   };
 
   const ProvenancePanel = () => {
@@ -198,7 +197,7 @@
       }).then((response) => {
         setRecordOverride(response.record || null);
       }).catch((error) => {
-        createErrorNotice(sprintf(__('Provenance: %s', domain), error.message || __('the revision could not be recorded.', domain)), { type: 'snackbar' });
+        createErrorNotice(sprintf(__('Provenance: %s', 'cms-provenance'), error.message || __('the revision could not be recorded.', 'cms-provenance')), { type: 'snackbar' });
       }).finally(() => {
         setSubstantive(false);
         setMaintained(false);
@@ -214,26 +213,26 @@
     const setFacts = (next) => editPost({ meta: { [FACTS]: next } });
     const setSources = (next) => editPost({ meta: { [SOURCES]: next } });
 
-    return el(PluginDocumentSettingPanel, { name: PANEL, title: __('Provenance', domain), className: 'cps-panel' },
+    return el(PluginDocumentSettingPanel, { name: PANEL, title: __('Provenance', 'cms-provenance'), className: 'cps-panel' },
       el(Dates, { record }),
       record && el(CheckboxControl, {
-        label: __('This save is a substantive revision', domain),
-        help: __('Leave unchecked for typo fixes and technical saves. Applies to the next save only.', domain),
+        label: __('This save is a substantive revision', 'cms-provenance'),
+        help: __('Leave unchecked for typo fixes and technical saves. Applies to the next save only.', 'cms-provenance'),
         checked: substantive,
         onChange: setSubstantive,
       }),
       record && el(CheckboxControl, {
-        label: __('Confirm the content as still accurate', domain),
-        help: __('Applies to the next save only.', domain),
+        label: __('Confirm the content as still accurate', 'cms-provenance'),
+        help: __('Applies to the next save only.', 'cms-provenance'),
         checked: maintained,
         onChange: setMaintained,
       }),
 
-      el('h3', { className: 'cps-heading' }, __('Facts', domain)),
+      el('h3', { className: 'cps-heading' }, __('Facts', 'cms-provenance')),
       problems.length > 0 && el(Notice, { status: 'warning', isDismissible: false },
-        el('p', null, __('Not published until fixed:', domain)),
+        el('p', null, __('Not published until fixed:', 'cms-provenance')),
         el('ul', null, problems.map((problem) => el('li', { key: problem }, problem)))),
-      facts.length === 0 && el('p', { className: 'cps-muted' }, __('Select words in the text and press "Fact" in the toolbar, or add one here.', domain)),
+      facts.length === 0 && el('p', { className: 'cps-muted' }, __('Select words in the text and press "Fact" in the toolbar, or add one here.', 'cms-provenance')),
       facts.map((fact, index) => el(FactEditor, {
         key: index,
         fact,
@@ -252,9 +251,9 @@
           setFacts([...facts, { id: '', text: '', subject: '', predicate: '', object: '' }]);
           setOpenFact(facts.length);
         },
-      }, __('Add fact', domain)),
+      }, __('Add fact', 'cms-provenance')),
 
-      el('h3', { className: 'cps-heading' }, __('Sources', domain)),
+      el('h3', { className: 'cps-heading' }, __('Sources', 'cms-provenance')),
       sources.map((source, index) => el(SourceEditor, {
         key: index,
         source,
@@ -264,7 +263,7 @@
       el(Button, {
         variant: 'secondary',
         onClick: () => setSources([...sources, { url: '', name: '', accessDate: new Date().toISOString().slice(0, 10) }]),
-      }, __('Add source', domain)));
+      }, __('Add source', 'cms-provenance')));
   };
 
   registerPlugin('cms-provenance', { render: ProvenancePanel, icon: 'shield' });

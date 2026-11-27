@@ -28,6 +28,9 @@ final class Plugin
         $plugin = self::instance();
 
         register_activation_hook($pluginFile, [$plugin, 'activate']);
+        add_action('init', static function () use ($pluginFile): void {
+            load_plugin_textdomain('cms-provenance', false, dirname(plugin_basename($pluginFile)) . '/languages');
+        }, 0);
 
         (new Lifecycle($plugin))->register();
         (new Renderer($plugin))->register();
