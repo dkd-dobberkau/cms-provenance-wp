@@ -87,7 +87,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the conformance checks to run before 
 
 ### CI
 
-`.gitlab-ci.yml` runs the tests on PHP 8.1 to 8.4, then builds a WordPress site with the demo content on PHP 8.1 and 8.4 (both parser paths), signs it and runs the four conformance checks against it (signatures, endpoint, levels, facts), and scans `composer.lock` and the checks' `uv.lock` with Trivy. The steps live in `ci/` (`prepare-php-image.sh`, `conformance.sh`, `router.php`), so another CI only needs to call them. `renovate.json` configures dependency updates; updates of the conformance submodule are never merged automatically.
+`.github/workflows/ci.yml` (GitHub Actions) and `.gitlab-ci.yml` run the same jobs: the tests on PHP 8.1 to 8.4; a WordPress site with the demo content on PHP 8.1 and 8.4 (both parser paths), signed and checked by the four conformance checks (signatures, endpoint, levels, facts); and a Trivy scan of `composer.lock` and the checks' `uv.lock`. The steps live in `ci/` (`prepare-php-image.sh`, `conformance.sh`, `router.php`), so another CI only needs to call them. `renovate.json` configures dependency updates; updates of the conformance submodule are never merged automatically.
 
 `src/Canonicalization` and `src/Signing` are independent of WordPress and are checked byte for byte against the conformance vectors. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for decisions, what was verified, known limits and the roadmap.
 

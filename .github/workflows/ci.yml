@@ -1,0 +1,99 @@
+# CI for CMS Provenance for WordPress on GitHub, the same jobs as
+# .gitlab-ci.yml. The logic lives in ci/*.sh so that it runs the same on any
+# CI and locally.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSER_ALLOW_SUPERUSER: "1"
+
+jobs:
+  # Annex A vectors, key store, sign/verify round trip.
+  # PHP 8.4 uses Dom\HTMLDocument, 8.1-8.3 use masterminds/html5.
+  unit:
+    name: Unit tests (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    container: php:${{ matrix.php }}-cli
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.1", "8.2", "8.3", "8.4"]
+    steps:
+      # Without git in the container, actions/checkout downloads an archive
+      # without the tests/conformance submodule.
+      - name: git for the checkout
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - run: ci/prepare-php-image.sh
+      - run: composer validate --no-check-publish
+      - run: composer install --no-dev --no-interaction --no-progress
+      - name: PHP lint
+        run: find src themes demo cms-provenance.php -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - run: php tests/run.php
+
+  # A real WordPress site with the demo content, signed and checked by the
+  # conformance suite: verify_site.py, check_endpoint.py, check_site.py,
+  # check_facts.py. One run per parser path.
+  conformance:
+    name: Conformance (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    container: php:${{ matrix.php }}-cli
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.1", "8.4"]
+    services:
+      mariadb:
+        image: mariadb:11.8.9
+        env:
+          MARIADB_DATABASE: wordpress
+          MARIADB_USER: wordpress
+          MARIADB_PASSWORD: wordpress
+          MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    env:
+      DB_HOST: mariadb
+    steps:
+      - name: git for the checkout
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - run: ci/prepare-php-image.sh --with-site
+      - run: ci/conformance.sh
+      - name: PHP server log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: php-server-log-${{ matrix.php }}
+          path: php-server.log
+          retention-days: 7
+
+  # Known vulnerabilities in composer.lock and the conformance tools' uv.lock,
+  # plus committed secrets.
+  trivy:
+    name: Trivy scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: trivy fs
+        run: >
+          docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:0.69.3
+          fs --scanners vuln,secret --severity CRITICAL,HIGH --exit-code 1
+          --skip-dirs wordpress --skip-dirs vendor .
