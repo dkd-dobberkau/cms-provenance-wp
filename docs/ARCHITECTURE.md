@@ -99,11 +99,17 @@ Classic editor (plugin "Classic Editor" 1.x, removed afterwards) and translation
 - The meta box shows in the classic editor and the sidebar script is not loaded. Saving a demo page (4 facts, 4 sources) without changes left its `_cps_facts` and `_cps_sources` byte for byte identical and did not move `lastSubstantiveRevision`. With "substantive revision" ticked it moved; a URI object round-tripped as `<https://…>`; an invalid line was reported; `check_facts.py` 15 facts, 0 findings.
 - German for the plugin (`languages/cms-provenance-de_DE.po`, `.mo`, and the JSON for `assets/sidebar.js`), checked with the admin's language set to German: sidebar, "Fact" button and Site Health in German. Strings in `sidebar.js` must use the literal domain `'cms-provenance'`; with a variable, `wp i18n make-pot` extracts nothing.
 
-**Not tested yet:** MySQL, page-cache plugins, CDNs and HTML minifiers, multisite, page builders, subdirectory installs, Apache.
+Other environments:
+
+- **MySQL 8.4.13** (Docker, the CI conformance job with `mysql:8.4` instead of MariaDB, PHP 8.4): 5 of 5 documents signed and valid, endpoint conforms, L4, 14 facts, 0 findings.
+- **Apache** (DDEV `apache-fpm`): with the standard WordPress `.htaccess`, `/.well-known/content-provenance`, `/keys` and `/facts/{id}` reach WordPress without an extra rule; all four checks pass and `wp cps check` is good. `wp rewrite flush --hard` did not write the `.htaccess` from WP-CLI (it cannot see `mod_rewrite`); without it every pretty URL, including the endpoint, is 404. The protection file of the fallback key directory works: a file in `wp-content/cps-keys/` answered 403.
+- **Page cache** (Cache Enabler 1.x, nginx, `WP_CACHE`): the cache stores the output after the plugin signed it, so cached pages carry the signed record; a cached page verified with `verify_site`'s own logic. Updating a post cleared the cache, and the next cached page was signed anew and verified. Two things to know: Cache Enabler caches only requests that accept `text/html` (verifiers sending `*/*` get fresh pages), and after an event that drops all signatures (theme switch, plugin activation, key rotation) the endpoint lists pages as unsigned until they are rendered again, while cached pages still carry their old, valid signature; `wp cps sign-all` restores the listing.
+
+**Not tested yet:** multisite, other page-cache plugins, CDNs and HTML minifiers, page builders, subdirectory installs.
 
 ## Known limits
 
-- **Page caches.** A cache plugin that stores output before this plugin's buffer sees it serves unsigned pages. The buffer starts late (`template_redirect`, priority 9999) so that it is innermost; this needs testing per plugin.
+- **Page caches.** A cache plugin that stores output before this plugin's buffer sees it serves unsigned pages. The buffer starts late (`template_redirect`, priority 9999) so that it is innermost; Cache Enabler works (see Verified), other plugins need testing. After all signatures are dropped, run `wp cps sign-all`.
 - **Minifiers and CDNs** that change text (not just whitespace) after the buffer break verification. Whitespace changes are harmless: the canonical text collapses them.
 - **Subdirectory installs.** `.well-known` must be at the host root (RFC 8615); the web server has to route it to WordPress.
 - **nginx** often denies dot-paths. Allow `location ^~ /.well-known/content-provenance`.
