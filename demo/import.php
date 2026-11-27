@@ -176,9 +176,13 @@ function cps_demo_page(array $page, int $authorId, ?array $image): int
             WP_CLI::error('Page ' . $page['slug'] . ', fact ' . $exception->getMessage());
         }
     }
-    $repository = \CmsProvenance\WordPress\WordPress\Plugin::instance()->factRepository();
-    $repository->save((int) $id, $facts);
-    $repository->saveProblems((int) $id, []);
+    $problems = \CmsProvenance\WordPress\WordPress\Plugin::instance()->factRepository()->storeInput(
+        (int) $id,
+        array_map(static fn ($fact): array => $fact->toArray(), $facts)
+    );
+    if ($problems !== []) {
+        WP_CLI::error('Page ' . $page['slug'] . ': ' . implode(' ', $problems));
+    }
 
     $anchored = preg_match_all('/id="fact-[^"]+"/', $content);
     WP_CLI::log(sprintf('Page %s: %s (%d sources, %d facts, %d already anchored in the content)', $verb, $page['title'], count($page['sources']), count($facts), $anchored));

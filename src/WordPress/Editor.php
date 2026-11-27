@@ -7,18 +7,14 @@ namespace CmsProvenance\WordPress\WordPress;
 use CmsProvenance\WordPress\Facts\FactText;
 
 /**
- * Editor surface for Layer 1: sources, "save as substantive revision" and
- * "confirm as still accurate" (Stories E-2, E-3, A-1).
+ * Classic editor surface: a meta box with the record dates, "save as
+ * substantive revision", "confirm as still accurate", sources and facts as
+ * lines of text, saved by the normal form post. The block editor uses the
+ * sidebar panel instead (BlockEditor, assets/sidebar.js); the meta box is
+ * registered as a back-compat box, so it does not show there.
  *
- * This is a classic meta box on purpose: it works in the block editor (shown
- * below the content) and in the classic editor, and it is saved by a normal
- * form post. A Gutenberg sidebar panel is the planned replacement.
- *
- * The block editor posts the meta box form on every save but never reloads
- * the box, so a ticked "substantive revision" stayed ticked and turned the
- * next typo fix into a substantive revision too. assets/editor.js clears the
- * one-shot checkboxes after each save and refreshes the dates from the
- * `cps_provenance` REST field.
+ * Also the `cps_provenance` REST field (record dates, fact problems) and the
+ * author's external identity in the user profile.
  */
 final class Editor
 {
@@ -33,7 +29,6 @@ final class Editor
         add_action('add_meta_boxes', [$this, 'addMetaBox']);
         add_action('save_post', [$this, 'save'], 10, 2);
         add_action('rest_api_init', [$this, 'registerRestField']);
-        add_action('enqueue_block_editor_assets', [$this, 'enqueueBlockEditorScript']);
         add_action('show_user_profile', [$this, 'profileField']);
         add_action('edit_user_profile', [$this, 'profileField']);
         add_action('personal_options_update', [$this, 'saveProfile']);
@@ -43,7 +38,7 @@ final class Editor
     public function addMetaBox(): void
     {
         foreach ($this->plugin->postTypes() as $postType) {
-            add_meta_box('cms-provenance', __('Provenance', 'cms-provenance'), [$this, 'render'], $postType, 'side', 'default');
+            add_meta_box('cms-provenance', __('Provenance', 'cms-provenance'), [$this, 'render'], $postType, 'side', 'default', ['__back_compat_meta_box' => true]);
         }
     }
 
@@ -78,7 +73,7 @@ final class Editor
 
         echo '<p><label for="cps_sources"><strong>' . esc_html__('Sources', 'cms-provenance') . '</strong></label>'
             . '<textarea id="cps_sources" name="cps_sources" rows="4" class="widefat" placeholder="https://example.org/study | What it supports | 2026-11-26">'
-            . esc_textarea($this->sourcesAsText($post->ID)) . '</textarea>'
+            . esc_textarea(SourceList::asText((array) get_post_meta($post->ID, RecordBuilder::SOURCES_META, true))) . '</textarea>'
             . '<span class="description">' . esc_html__('One per line: URL | description | access date (YYYY-MM-DD).', 'cms-provenance') . '</span></p>';
 
         $facts = $this->plugin->factRepository();
@@ -109,7 +104,7 @@ final class Editor
             return;
         }
 
-        update_post_meta($postId, RecordBuilder::SOURCES_META, $this->parseSources((string) wp_unslash($_POST['cps_sources'] ?? '')));
+        update_post_meta($postId, RecordBuilder::SOURCES_META, SourceList::fromText((string) wp_unslash($_POST['cps_sources'] ?? '')));
         if (isset($_POST['cps_facts'])) {
             $this->saveFacts($postId, (string) wp_unslash($_POST['cps_facts']));
         }
@@ -127,27 +122,18 @@ final class Editor
     }
 
     /**
-     * Valid lines are stored; invalid lines and ids another post already uses
-     * are reported, not stored. The fact path /facts/{id} names no Document,
-     * so an id must be unique across the site.
+     * Lines that do not parse are reported and dropped (the text form cannot
+     * keep them); FactRepository::storeInput() checks the rest, including ids
+     * another post already uses.
      */
     private function saveFacts(int $postId, string $text): void
     {
-        $repository = $this->plugin->factRepository();
         $parsed = FactText::parse($text);
-        $problems = $parsed['problems'];
-        $facts = [];
-        foreach ($parsed['facts'] as $fact) {
-            $owner = $repository->postIdFor($fact->id, $postId);
-            if ($owner !== null) {
-                $problems[] = sprintf(__('%1$s is already used by "%2$s" (ID %3$d); fact ids must be unique across the site.', 'cms-provenance'), $fact->id, get_the_title($owner), $owner);
-                continue;
-            }
-            $facts[] = $fact;
-        }
-
-        $repository->save($postId, $facts);
-        $repository->saveProblems($postId, $problems);
+        $this->plugin->factRepository()->storeInput(
+            $postId,
+            array_map(static fn ($fact): array => $fact->toArray(), $parsed['facts']),
+            $parsed['problems']
+        );
     }
 
     /** Read-only REST field, edit context only, so the editor can refresh the box after a save. */
@@ -177,36 +163,10 @@ final class Editor
         ]);
     }
 
-    public function enqueueBlockEditorScript(): void
-    {
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        if ($screen === null || !in_array($screen->post_type, $this->plugin->postTypes(), true)) {
-            return;
-        }
-
-        wp_enqueue_script(
-            'cms-provenance-editor',
-            plugins_url('assets/editor.js', CMS_PROVENANCE_FILE),
-            ['wp-data', 'wp-core-data', 'wp-api-fetch', 'wp-notices'],
-            CMS_PROVENANCE_VERSION,
-            ['in_footer' => true]
-        );
-        wp_localize_script('cms-provenance-editor', 'cmsProvenanceEditor', ['field' => self::REST_FIELD]);
-    }
-
     /** @return array{firstPublished: string, lastSubstantiveRevision: string, maintainedDate: ?string}|null */
     private function status(int $postId): ?array
     {
-        $document = $this->plugin->repository()->find($postId);
-        if ($document === null) {
-            return null;
-        }
-
-        return [
-            'firstPublished' => RecordBuilder::rfc3339((string) $document->first_published_at),
-            'lastSubstantiveRevision' => RecordBuilder::rfc3339((string) $document->last_substantive_at),
-            'maintainedDate' => empty($document->maintained_at) ? null : RecordBuilder::rfc3339((string) $document->maintained_at),
-        ];
+        return RecordBuilder::dates($this->plugin->repository()->find($postId));
     }
 
     public function profileField(\WP_User $user): void
@@ -233,39 +193,5 @@ final class Editor
         } else {
             update_user_meta($userId, RecordBuilder::IDENTITY_META, $identity);
         }
-    }
-
-    /** @return list<array{url: string, name: string, accessDate: string}> */
-    private function parseSources(string $text): array
-    {
-        $sources = [];
-        foreach (preg_split('/\R/', $text) ?: [] as $line) {
-            $parts = array_map('trim', explode('|', $line));
-            if (count($parts) < 3) {
-                continue;
-            }
-            $url = esc_url_raw($parts[0], ['http', 'https']);
-            $name = sanitize_text_field($parts[1]);
-            $date = $parts[2];
-            if ($url === '' || $name === '' || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
-                continue;
-            }
-            $sources[] = ['url' => $url, 'name' => $name, 'accessDate' => $date];
-        }
-
-        return $sources;
-    }
-
-    private function sourcesAsText(int $postId): string
-    {
-        $stored = get_post_meta($postId, RecordBuilder::SOURCES_META, true);
-        if (!is_array($stored)) {
-            return '';
-        }
-
-        return implode("\n", array_map(
-            static fn (array $source): string => $source['url'] . ' | ' . $source['name'] . ' | ' . $source['accessDate'],
-            array_filter($stored, 'is_array')
-        ));
     }
 }

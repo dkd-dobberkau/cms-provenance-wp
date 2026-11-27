@@ -10,7 +10,7 @@ Verifiable provenance for WordPress content, following the [Content Provenance S
 - Emits the record as JSON-LD and signs it with Ed25519. The signature covers the rendered text of the page.
 - Serves `/.well-known/content-provenance`, `/keys`, `/keys/{keyId}` and `/facts/{factId}`.
 - Lets editors mark facts: quoted words in the text with a subject, predicate, object, evidence and confidence. They go into the signed record as `claim`, the words get a `#fact-{id}` anchor, and each fact is served as a W3C Web Annotation.
-- Editors choose per save whether it is a substantive revision, and can confirm content as still accurate.
+- Editors choose per save whether it is a substantive revision, and can confirm content as still accurate, in the **Provenance** panel of the block editor (a meta box in the classic editor).
 
 ## Requirements
 
@@ -101,14 +101,18 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the conformance checks to run before 
 
 ## Facts
 
-In the **Provenance** box of the editor, one line per fact:
+In the block editor: select the words in the text, open the formatting menu of the block toolbar and choose **Fact**. A new fact quoting those words opens in the **Provenance** panel of the document sidebar; fill in subject, predicate, object and, optionally, evidence, confidence and a validity period. The text itself is not changed. Facts and sources are saved with the post.
+
+A predicate without a scheme is a schema.org term. The object is a literal, or a URI when "The object is a URI" is on. Confidence is `measured`, `estimated` or `asserted`. Fact ids must be unique across the site, because `/facts/{id}` names no page. The server checks every fact when the post is saved; a fact that is incomplete or uses a taken id stays in the panel with the problem shown above the list, and is not published until it is fixed.
+
+In the classic editor the same data is a meta box, one line per fact:
 
 ```text
 id | quoted words | subject URI | predicate | object | evidence URI | confidence | valid from | valid until
 louvre-city | Paris | https://en.wikipedia.org/wiki/Louvre | containedInPlace | <https://en.wikipedia.org/wiki/Paris> | https://en.wikipedia.org/wiki/Louvre | asserted
 ```
 
-Fields after the object are optional. A predicate without a scheme is a schema.org term. An object in angle brackets is a URI, anything else a literal. Confidence is `measured`, `estimated` or `asserted`. Fact ids must be unique across the site, because `/facts/{id}` names no page; invalid lines and taken ids are reported in the editor and not saved.
+An object in angle brackets is a URI.
 
 The stored text is not changed. On output the first occurrence of the quoted words is wrapped in `<span id="fact-{id}">`, which leaves the canonical text and the signature unchanged; the typographic form WordPress shows (`it’s` for `it's`) is found as well. The quote must lie within one paragraph without formatting in between, otherwise it is not anchored and the annotation identifies it by its text only. A fact whose words are not on the page is left out of the record and its annotation answers 404, so the record never claims what a verifier cannot find.
 

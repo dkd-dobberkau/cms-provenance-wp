@@ -47,6 +47,9 @@ As in the TYPO3 extension, a fact is data next to the text, not markup in it: `_
 
 The record claims only what a verifier can find. When signing, `Renderer` keeps a claim only if its words are in the canonical text, and puts the words in the spelling found there (the typographic form WordPress shows) into the claim, because `text` must quote the document exactly. The annotation at `/facts/{id}` is built from the signed record when there is one, so it agrees with it; a fact the record does not claim answers 404.
 
+### Block editor: post meta for data, a route for actions
+The sidebar (`assets/sidebar.js`, plain JavaScript without a build step) edits facts and sources as post meta registered for the REST API, so they are saved with the post, count as unsaved changes and can be undone. The meta is exposed in the edit context only: it holds what the editor entered, valid or not, while only the checked facts are published in the record. After each REST save, `BlockEditor::afterInsert` runs `FactRepository::storeInput`, which decides which facts count (valid, id unique) and stores the problems for the panel. "Substantive revision" and "confirm as accurate" are actions, not data: the panel sends them to `cms-provenance/v1/posts/{id}/revision` after a successful save and then clears them. The "Fact" toolbar button only reads the selection; it never adds markup to the content.
+
 ### Conformance claims
 The record claims L4 only because the Audit Endpoint lists every document that has a stored signature, and every listed fact conforms to Section 3.3. A document that is not signed is listed as L2. The endpoint claims the lowest level of the documents it lists. L1 (sitemap, canonical link, schema.org) is assumed from WordPress core and is not checked by the plugin; `check_site.py` does check it.
 
@@ -83,6 +86,14 @@ Facts (Layer 3), same DDEV site:
 - The 14 facts of the TYPO3 demo, imported with `ddev demo-content`, and a page whose anchors the plugin inserted itself (a URI object, a quote with an apostrophe that WordPress shows as `’`, a quote not on the page, a duplicate id, an invalid line): `check_facts.py` 16 facts, 0 findings; `verify_site.py`, `check_endpoint.py`, `check_site.py` (L4) exit with 0. The duplicate and the invalid line were reported in the editor and not saved; the missing quote was left out of the record and its annotation answered 404.
 - The same conformance job on PHP 8.1 (Masterminds) in Docker: 14 facts, 0 findings, L4.
 
+Block editor sidebar (WordPress 7.1.5), driven through the browser on a new page:
+
+- Selecting "Paris" and choosing **Fact** in the formatting menu added a fact `paris` with that quote, opened it in the panel, marked the post as changed and left the content unchanged. The meta box no longer shows in the block editor.
+- Filled in through the panel fields (URI object, evidence, confidence), plus an incomplete second fact and a source, with "substantive revision" ticked, then saved: `lastSubstantiveRevision` moved, the box was cleared, the incomplete fact stayed in the panel with its three problems, the post was clean afterwards.
+- Served page: only `fact-paris` in the record and anchored; `/facts/paris` 200, the incomplete fact 404; `check_facts.py` 15 facts, 0 findings; `verify_site.py` and `check_site.py` exit with 0.
+- `_cps_facts` and `_cps_sources` are not in the public REST view (edit context only).
+- Theme in German (site language de_DE): status, stamp, panel, note, footer and the 404 page translated.
+
 **Not tested yet:** MySQL, page-cache plugins, CDNs and HTML minifiers, multisite, page builders, subdirectory installs, Apache, the classic editor.
 
 ## Known limits
@@ -92,13 +103,13 @@ Facts (Layer 3), same DDEV site:
 - **Subdirectory installs.** `.well-known` must be at the host root (RFC 8615); the web server has to route it to WordPress.
 - **nginx** often denies dot-paths. Allow `location ^~ /.well-known/content-provenance`.
 - **`xmp`, `noembed`, `noframes`** contents are decoded by the supplementary-plane shim although the tokenizer treats them as raw text. They do not occur in themes in practice.
-- The editor surface is a classic meta box, not yet a block-editor sidebar. Facts are entered as lines of text, not by selecting words in the text.
+- The classic editor has a meta box with facts as lines of text; it has not been tested in a browser.
 - **Facts** are anchored only where the quoted words lie inside one text node; the first occurrence is used. A quote containing `|` cannot be entered in the meta box.
 
 ## Roadmap
 
 1. ~~**M2** Layer 3~~: done; `claim` in the record, `fact-{id}` anchors, `/facts/{id}` Web Annotations, `check_facts.py` in CI.
-2. **M3** Gutenberg sidebar replacing the meta box, with a "Fact" format for marking words in the text; Site Health checks (done: key, endpoint; open: page cache in front, PHP parser path).
+2. **M3** ~~Block editor sidebar with a "Fact" button~~: done (`BlockEditor`, `assets/sidebar.js`); Site Health checks (done: key, endpoint; open: page cache in front, PHP parser path); translations of the plugin (the theme has German).
 3. **M4** Multisite (key per site or per network), cache-plugin compatibility notes, `check_mx.py`.
 4. **M5** WordPress.org readiness: vendor prefixing of `masterminds/html5` (Strauss), i18n, readme.txt, plugin review.
 5. ~~Run the conformance checks in CI~~: done in `.gitlab-ci.yml`, without DDEV.

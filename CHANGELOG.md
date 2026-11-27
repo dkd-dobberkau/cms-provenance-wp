@@ -25,6 +25,12 @@ All notable changes to this project are documented here. The format follows
   changing the canonical text, W3C Web Annotations at
   `/.well-known/content-provenance/facts/{id}`. The demo content carries the
   14 facts of the TYPO3 demo; CI runs `check_facts.py`.
+- Block editor: a "Provenance" panel in the document sidebar (record dates,
+  substantive revision, confirm as accurate, facts and sources as fields) and a
+  "Fact" button in the formatting menu that turns selected words into a new
+  fact. The meta box remains for the classic editor only.
+- Theme: German translation; SVG favicon when no site icon is set; the 404
+  page text is translatable.
 - Health checks (Site Health, admin notice, `wp cps check`): no active key,
   a key that cannot be used (unreadable, readable by others, damaged), keys
   inside the web root, unreachable audit endpoint.

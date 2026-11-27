@@ -18,39 +18,109 @@ final class FactRepository
     public const INDEX_META = '_cps_fact_id';
     public const PROBLEMS_META = '_cps_fact_problems';
 
-    /** @return list<Fact> */
+    /**
+     * The Facts that count: valid, and with an id this post holds in the index
+     * (not taken by another post). Entries that fail are kept as entered, so
+     * the editor can show and fix them, but they are never published.
+     *
+     * @return list<Fact>
+     */
     public function forPost(int $postId): array
     {
-        $stored = get_post_meta($postId, self::FACTS_META, true);
-        if (!is_array($stored)) {
-            return [];
-        }
-
+        $owned = array_flip(array_map('strval', get_post_meta($postId, self::INDEX_META) ?: []));
         $facts = [];
-        foreach ($stored as $data) {
+        foreach ($this->entered($postId) as $data) {
             try {
-                $facts[] = Fact::fromArray(is_array($data) ? $data : []);
+                $fact = Fact::fromArray($data);
             } catch (\InvalidArgumentException) {
-                continue; // stored data is validated on save; skip anything that no longer passes
+                continue;
+            }
+            if (isset($owned[$fact->id])) {
+                $facts[] = $fact;
             }
         }
 
         return $facts;
     }
 
-    /** @param list<Fact> $facts */
-    public function save(int $postId, array $facts): void
+    /**
+     * Facts as entered in the editor, valid or not.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function entered(int $postId): array
     {
-        if ($facts === []) {
-            delete_post_meta($postId, self::FACTS_META);
-        } else {
-            update_post_meta($postId, self::FACTS_META, array_map(static fn (Fact $fact): array => $fact->toArray(), $facts));
+        $stored = get_post_meta($postId, self::FACTS_META, true);
+
+        return is_array($stored) ? array_values(array_filter($stored, 'is_array')) : [];
+    }
+
+    /**
+     * Stores Facts as entered and decides which of them count: valid ones
+     * whose id no other post uses and that appear once in this post. The
+     * problems are stored for the editor and returned.
+     *
+     * @param list<array<string, mixed>> $entered
+     * @param list<string>               $problems problems found before, such as unparsable lines
+     * @return list<string>
+     */
+    public function storeInput(int $postId, array $entered, array $problems = []): array
+    {
+        $clean = array_values(array_map([self::class, 'clean'], array_filter($entered, 'is_array')));
+        $owned = [];
+        foreach ($clean as $position => $data) {
+            try {
+                $fact = Fact::fromArray($data);
+            } catch (\InvalidArgumentException $exception) {
+                $problems[] = sprintf(__('Fact %1$d: %2$s', 'cms-provenance'), $position + 1, $exception->getMessage());
+                continue;
+            }
+            if (isset($owned[$fact->id])) {
+                $problems[] = sprintf(__('Fact %1$d: the id %2$s is used twice on this page.', 'cms-provenance'), $position + 1, $fact->id);
+                continue;
+            }
+            $owner = $this->postIdFor($fact->id, $postId);
+            if ($owner !== null) {
+                $problems[] = sprintf(__('Fact %1$d: %2$s is already used by "%3$s" (ID %4$d); fact ids must be unique across the site.', 'cms-provenance'), $position + 1, $fact->id, get_the_title($owner), $owner);
+                continue;
+            }
+            $owned[$fact->id] = true;
         }
 
-        delete_post_meta($postId, self::INDEX_META);
-        foreach ($facts as $fact) {
-            add_post_meta($postId, self::INDEX_META, $fact->id);
+        if ($clean === []) {
+            delete_post_meta($postId, self::FACTS_META);
+        } else {
+            update_post_meta($postId, self::FACTS_META, $clean);
         }
+        delete_post_meta($postId, self::INDEX_META);
+        foreach (array_keys($owned) as $factId) {
+            add_post_meta($postId, self::INDEX_META, (string) $factId);
+        }
+        $this->saveProblems($postId, $problems);
+
+        return $problems;
+    }
+
+    /**
+     * Strings trimmed and stripped of tags; an object stays a literal or {"@id": URI}.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private static function clean(array $data): array
+    {
+        $clean = [];
+        foreach (['id', 'text', 'subject', 'predicate', 'evidence', 'confidence', 'validFrom', 'validUntil'] as $key) {
+            if (isset($data[$key]) && is_scalar($data[$key]) && trim((string) $data[$key]) !== '') {
+                $clean[$key] = trim(wp_strip_all_tags((string) $data[$key]));
+            }
+        }
+        $object = $data['object'] ?? '';
+        $clean['object'] = is_array($object)
+            ? ['@id' => trim(wp_strip_all_tags((string) ($object['@id'] ?? '')))]
+            : trim(wp_strip_all_tags((string) $object));
+
+        return $clean;
     }
 
     /** The post that holds the Fact, whatever its status, or null. */

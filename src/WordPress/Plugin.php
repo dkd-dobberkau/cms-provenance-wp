@@ -33,6 +33,7 @@ final class Plugin
         (new Renderer($plugin))->register();
         (new WellKnown($plugin))->register();
         (new Editor($plugin))->register();
+        (new BlockEditor($plugin))->register();
         (new Health($plugin))->register();
         (new FactOutput($plugin))->register();
         Cli::register($plugin);

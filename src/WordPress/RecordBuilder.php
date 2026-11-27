@@ -48,6 +48,24 @@ final class RecordBuilder
         return $record;
     }
 
+    /**
+     * The editor-facing dates of a document row, or null before first publication.
+     *
+     * @return array{firstPublished: string, lastSubstantiveRevision: string, maintainedDate: ?string}|null
+     */
+    public static function dates(?object $document): ?array
+    {
+        if ($document === null) {
+            return null;
+        }
+
+        return [
+            'firstPublished' => self::rfc3339((string) $document->first_published_at),
+            'lastSubstantiveRevision' => self::rfc3339((string) $document->last_substantive_at),
+            'maintainedDate' => empty($document->maintained_at) ? null : self::rfc3339((string) $document->maintained_at),
+        ];
+    }
+
     public static function rfc3339(string $utcMysql): string
     {
         return gmdate('Y-m-d\TH:i:s\Z', (int) strtotime($utcMysql . ' UTC'));
