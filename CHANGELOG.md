@@ -39,6 +39,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Multisite: publishing on any site but the one the plugin was activated on
+  crashed WordPress (missing tables). Network activation, new sites and a
+  fallback in `DocumentRepository::ensure` now create them.
+- Sites below the host root (subdirectory installs, subdirectory multisite
+  sites) claim L3 at most, since `/.well-known` at the host root does not list
+  their documents.
 - Pages were served unsigned without any warning when the key directory was
   missing or the key unusable; `wp cps sign-all` reported each page as
   "rendered but not signed" instead of naming the cause. It now stops early.

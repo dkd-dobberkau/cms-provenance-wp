@@ -44,14 +44,26 @@ final class DocumentRepository
 
         global $wpdb;
         $published = $this->validGmt($post->post_date_gmt) ?? gmdate('Y-m-d H:i:s');
-        $wpdb->insert($this->documents(), [
+        $row = [
             'post_id' => $post->ID,
             'document_uri' => 'urn:uuid:' . wp_generate_uuid4(),
             'first_published_at' => $published,
             'last_substantive_at' => $published,
-        ]);
+        ];
+        if ($wpdb->insert($this->documents(), $row) === false && !$this->tablesExist()) {
+            // A site of a multisite network created before the plugin knew about it.
+            Schema::install();
+            $wpdb->insert($this->documents(), $row);
+        }
 
         return $this->find($post->ID) ?? throw new \RuntimeException('Could not create provenance record for post ' . $post->ID);
+    }
+
+    private function tablesExist(): bool
+    {
+        global $wpdb;
+
+        return $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($this->documents()))) === $this->documents();
     }
 
     /** Only a deliberate substantive save moves this (Story E-3). */

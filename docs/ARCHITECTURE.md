@@ -105,13 +105,17 @@ Other environments:
 - **Apache** (DDEV `apache-fpm`): with the standard WordPress `.htaccess`, `/.well-known/content-provenance`, `/keys` and `/facts/{id}` reach WordPress without an extra rule; all four checks pass and `wp cps check` is good. `wp rewrite flush --hard` did not write the `.htaccess` from WP-CLI (it cannot see `mod_rewrite`); without it every pretty URL, including the endpoint, is 404. The protection file of the fallback key directory works: a file in `wp-content/cps-keys/` answered 403.
 - **Page cache** (Cache Enabler 1.x, nginx, `WP_CACHE`): the cache stores the output after the plugin signed it, so cached pages carry the signed record; a cached page verified with `verify_site`'s own logic. Updating a post cleared the cache, and the next cached page was signed anew and verified. Two things to know: Cache Enabler caches only requests that accept `text/html` (verifiers sending `*/*` get fresh pages), and after an event that drops all signatures (theme switch, plugin activation, key rotation) the endpoint lists pages as unsigned until they are rendered again, while cached pages still carry their old, valid signature; `wp cps sign-all` restores the listing.
 
-**Not tested yet:** multisite, other page-cache plugins, CDNs and HTML minifiers, page builders, subdirectory installs.
+- **Multisite** (subdirectory network, Docker, PHP 8.4, MariaDB): publishing on a second site crashed WordPress, because the tables existed only for the site the plugin was activated on (`DocumentRepository::ensure` threw "Could not create provenance record"). Fixed: network activation creates the tables of every site, `wp_initialize_site` those of later sites (when the plugin is network-active), and `ensure()` creates missing tables instead of failing. Re-tested with one site created before and one after activation: both publish, main site L4 and signed, subsites L3 and signed, endpoint lists the main site, `verify_site` valid, no fatal errors.
+
+**Not tested yet:** subdomain and domain-mapped networks, other page-cache plugins, CDNs and HTML minifiers, page builders, subdirectory installs.
 
 ## Known limits
 
 - **Page caches.** A cache plugin that stores output before this plugin's buffer sees it serves unsigned pages. The buffer starts late (`template_redirect`, priority 9999) so that it is innermost; Cache Enabler works (see Verified), other plugins need testing. After all signatures are dropped, run `wp cps sign-all`.
 - **Minifiers and CDNs** that change text (not just whitespace) after the buffer break verification. Whitespace changes are harmless: the canonical text collapses them.
-- **Subdirectory installs.** `.well-known` must be at the host root (RFC 8615); the web server has to route it to WordPress.
+- **Subdirectory installs and subdirectory multisite sites.** `.well-known` lives at the host root (RFC 8615), so a site served below the root cannot list its documents there. Its records claim L3 at most (`Plugin::servesWellKnown`); signatures verify as usual.
+- **Multisite keys.** All sites of a network share the key directory and so the key. A key per site is not implemented.
+- **Records without an author** (posts created by import or WP-CLI without an author) still claim L4, although an incomplete record may claim L1 at most (Section 4). Found in the multisite test; not fixed yet.
 - **nginx** often denies dot-paths. Allow `location ^~ /.well-known/content-provenance`.
 - **`xmp`, `noembed`, `noframes`** contents are decoded by the supplementary-plane shim although the tokenizer treats them as raw text. They do not occur in themes in practice.
 - The classic editor has a meta box with facts as lines of text. A line that does not parse is reported and dropped from the box; it has to be typed again (the sidebar keeps invalid facts editable).

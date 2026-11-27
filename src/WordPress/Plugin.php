@@ -28,6 +28,18 @@ final class Plugin
         $plugin = self::instance();
 
         register_activation_hook($pluginFile, [$plugin, 'activate']);
+        // Sites added to a network later get their tables as well.
+        add_action('wp_initialize_site', static function (\WP_Site $site) use ($pluginFile): void {
+            if (!function_exists('is_plugin_active_for_network')) {
+                require_once ABSPATH . 'wp-admin/includes/plugin.php';
+            }
+            if (!is_plugin_active_for_network(plugin_basename($pluginFile))) {
+                return;
+            }
+            switch_to_blog((int) $site->blog_id);
+            Schema::install();
+            restore_current_blog();
+        }, 200);
         add_action('init', static function () use ($pluginFile): void {
             load_plugin_textdomain('cms-provenance', false, dirname(plugin_basename($pluginFile)) . '/languages');
         }, 0);
@@ -47,9 +59,21 @@ final class Plugin
         return self::$instance ??= new self();
     }
 
-    public function activate(): void
+    /**
+     * Network activation creates the tables of every site; the key directory is
+     * shared, so the key is created once.
+     */
+    public function activate(bool $networkWide = false): void
     {
-        Schema::install();
+        if ($networkWide && is_multisite()) {
+            foreach (get_sites(['fields' => 'ids', 'number' => 0]) as $siteId) {
+                switch_to_blog((int) $siteId);
+                Schema::install();
+                restore_current_blog();
+            }
+        } else {
+            Schema::install();
+        }
         try {
             if ($this->keyStore()->activeKey() === null) {
                 $this->keyStore()->generate();
@@ -104,6 +128,19 @@ final class Plugin
     public function postTypes(): array
     {
         return array_values((array) apply_filters('cms_provenance_post_types', ['post', 'page']));
+    }
+
+    /**
+     * Whether this site can claim L4: the Audit Endpoint lives at the host root
+     * (RFC 8615), so only a site served from the root of its host lists its own
+     * documents there. A site in a subdirectory (a subdirectory multisite site,
+     * or WordPress installed below the root) claims L3 at most.
+     */
+    public function servesWellKnown(): bool
+    {
+        $path = (string) wp_parse_url(home_url('/'), PHP_URL_PATH);
+
+        return $path === '' || $path === '/';
     }
 
     /** Origin of the site. The well-known path lives at the host root (RFC 8615). */

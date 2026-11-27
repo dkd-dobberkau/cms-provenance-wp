@@ -91,7 +91,8 @@ final class Renderer
         $key = $this->plugin->keyStore()->activeKey();
 
         // L4 is claimed only because the Audit Endpoint lists every document with a stored signature.
-        $record = $this->plugin->recordBuilder()->build($this->post, $document, $key !== null ? 4 : 2);
+        $level = $key === null ? 2 : ($this->plugin->servesWellKnown() ? 4 : 3);
+        $record = $this->plugin->recordBuilder()->build($this->post, $document, $level);
         $json = PageSigner::toJson($record);
 
         if ($key !== null) {
