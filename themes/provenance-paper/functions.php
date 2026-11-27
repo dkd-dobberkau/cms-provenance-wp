@@ -57,3 +57,39 @@ add_action('init', static function (): void {
         'label' => __('Provenance Paper', 'provenance-paper'),
     ]);
 });
+
+/**
+ * Bind the header navigation to the menu with the slug "primary".
+ *
+ * A template part in the theme cannot name a menu by ID. Without a ref,
+ * WordPress shows the most recently created menu, so any new or re-saved
+ * menu silently replaces the header. A menu with the slug "primary" wins;
+ * without one, WordPress keeps its own fallback.
+ */
+add_filter('render_block_data', static function (array $block): array {
+    if (
+        ($block['blockName'] ?? '') !== 'core/navigation'
+        || !empty($block['attrs']['ref'])
+        || !str_contains((string) ($block['attrs']['className'] ?? ''), 'pp-nav')
+    ) {
+        return $block;
+    }
+
+    $menuId = provenance_paper_primary_menu_id();
+    if ($menuId !== null) {
+        $block['attrs']['ref'] = $menuId;
+    }
+
+    return $block;
+});
+
+function provenance_paper_primary_menu_id(): ?int
+{
+    static $menuId = false;
+    if ($menuId === false) {
+        $menu = get_page_by_path('primary', OBJECT, 'wp_navigation');
+        $menuId = $menu instanceof WP_Post && $menu->post_status === 'publish' ? $menu->ID : null;
+    }
+
+    return $menuId;
+}

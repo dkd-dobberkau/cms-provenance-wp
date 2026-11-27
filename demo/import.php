@@ -193,21 +193,36 @@ function cps_demo_navigation(array $pages, array $pageIds): void
     $links[] = cps_demo_nav_link('Vocabulary', 'https://cms-provenance.org/ns/v1');
     $links[] = cps_demo_nav_link('cms-provenance.org', 'https://cms-provenance.org/');
 
+    // The theme binds its header to the menu with the slug "primary" (see provenance-paper/functions.php).
     $data = [
         'post_type' => 'wp_navigation',
         'post_status' => 'publish',
         'post_title' => CPS_DEMO_NAV_TITLE,
+        'post_name' => 'primary',
         'post_content' => implode("\n", $links),
     ];
 
-    $existing = get_posts(['post_type' => 'wp_navigation', 'title' => CPS_DEMO_NAV_TITLE, 'numberposts' => 1, 'post_status' => 'publish']);
-    if ($existing !== []) {
-        $data['ID'] = $existing[0]->ID;
-        wp_update_post(wp_slash($data));
+    $existing = get_page_by_path('primary', OBJECT, 'wp_navigation')
+        ?? (get_posts(['post_type' => 'wp_navigation', 'title' => CPS_DEMO_NAV_TITLE, 'numberposts' => 1, 'post_status' => 'publish'])[0] ?? null);
+    if ($existing instanceof WP_Post) {
+        $data['ID'] = $existing->ID;
+        $menuId = wp_update_post(wp_slash($data), true);
     } else {
-        wp_insert_post(wp_slash($data));
+        $menuId = wp_insert_post(wp_slash($data), true);
     }
-    WP_CLI::log('Navigation: ' . count($links) . ' links');
+    if (is_wp_error($menuId)) {
+        WP_CLI::error('Navigation: ' . $menuId->get_error_message());
+    }
+    WP_CLI::log('Navigation: ' . count($links) . ' links (slug "primary")');
+
+    // WordPress creates a menu holding only a page list when a theme first renders
+    // a navigation block without one. Left in place, it shows up as a second menu.
+    foreach (get_posts(['post_type' => 'wp_navigation', 'post_status' => 'any', 'numberposts' => -1, 'exclude' => [(int) $menuId]]) as $menu) {
+        if (trim(preg_replace('/\s+/', ' ', $menu->post_content)) === '<!-- wp:page-list /-->') {
+            wp_delete_post($menu->ID, true);
+            WP_CLI::log('Removed auto-created menu: ' . $menu->post_title . ' (ID ' . $menu->ID . ')');
+        }
+    }
 }
 
 function cps_demo_nav_link(string $label, string $url, int $pageId = 0): string
