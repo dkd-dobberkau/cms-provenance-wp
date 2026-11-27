@@ -55,6 +55,22 @@ python check_site.py https://example.org/     # level per document
 
 ## Develop
 
+### Local site with DDEV
+
+```bash
+ddev start
+ddev setup                 # or: ddev setup --locale=en_US
+ddev demo-content          # optional: the five pages of demo.cms-provenance.org
+```
+
+`ddev demo-content` rebuilds the content of the TYPO3 demo from `demo/`: five pages with their sources, the fact markup (`span.cps-fact#fact-…`) and the C2PA-signed image, served unchanged. Two sentences that describe TYPO3-only features (fact panel, C2PA check on upload) are reworded, because this plugin does not have them yet. Facts stay in the text but are not yet in the record (Layer 3).
+
+`ddev setup` downloads WordPress into `wordpress/`, links the plugin and the `themes/provenance-paper` theme into it, keeps the signing key in `.keys/` outside the docroot, installs the site, activates both, and signs every page. It is safe to run again. The site is at https://cms-provenance-wp.ddev.site (admin / admin). PHP 8.4, MariaDB 11.8 and nginx, with the `.well-known` rule from above in `.ddev/nginx/`.
+
+The script removes the `#ddev-generated` marker from `wp-config.php`. Otherwise DDEV rewrites the file on each restart, drops `CMS_PROVENANCE_KEY_DIR`, and pages are served unsigned.
+
+### Tests
+
 ```bash
 git submodule add https://github.com/dkd-dobberkau/content-provenance-conformance tests/conformance
 composer test              # php tests/run.php: Annex A vectors, key store, sign/verify round trip

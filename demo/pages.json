@@ -1,0 +1,109 @@
+{
+  "site": {
+    "title": "Content Provenance Demo",
+    "tagline": "A Short History of Collecting"
+  },
+  "source": "https://demo.cms-provenance.org/ (TYPO3 demo, retrieved 2026-11-27)",
+  "pages": [
+    {
+      "slug": "home",
+      "title": "A Short History of Collecting",
+      "order": 0,
+      "front": true,
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Ennigaldi-Nanna",
+          "name": "Wikipedia: Ennigaldi-Nanna",
+          "accessDate": "2026-11-13"
+        }
+      ],
+      "image": null
+    },
+    {
+      "slug": "the-oldest-museum",
+      "title": "The Oldest Museum",
+      "order": 1,
+      "front": false,
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Ennigaldi-Nanna's_museum",
+          "name": "Wikipedia: Ennigaldi-Nanna's museum",
+          "accessDate": "2026-11-13"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Ennigaldi-Nanna",
+          "name": "Wikipedia: Ennigaldi-Nanna",
+          "accessDate": "2026-11-13"
+        }
+      ],
+      "image": null
+    },
+    {
+      "slug": "cabinets-of-curiosity",
+      "title": "Cabinets of Curiosity",
+      "order": 2,
+      "front": false,
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Ambras_Castle",
+          "name": "Wikipedia: Ambras Castle",
+          "accessDate": "2026-11-13"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Ole_Worm",
+          "name": "Wikipedia: Ole Worm",
+          "accessDate": "2026-11-13"
+        }
+      ],
+      "image": null
+    },
+    {
+      "slug": "from-cabinet-to-public-museum",
+      "title": "From Cabinet to Public Museum",
+      "order": 3,
+      "front": false,
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Ashmolean_Museum",
+          "name": "Wikipedia: Ashmolean Museum",
+          "accessDate": "2026-11-13"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Hans_Sloane",
+          "name": "Wikipedia: Hans Sloane",
+          "accessDate": "2026-11-13"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/British_Museum",
+          "name": "Wikipedia: British Museum",
+          "accessDate": "2026-11-13"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Louvre",
+          "name": "Wikipedia: Louvre",
+          "accessDate": "2026-11-13"
+        }
+      ],
+      "image": null
+    },
+    {
+      "slug": "the-biography-of-an-object",
+      "title": "The Biography of an Object",
+      "order": 4,
+      "front": false,
+      "sources": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Provenance",
+          "name": "Wikipedia: Provenance",
+          "accessDate": "2026-11-13"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Washington_Principles_on_Nazi-Confiscated_Art",
+          "name": "Wikipedia: Washington Principles on Nazi-Confiscated Art",
+          "accessDate": "2026-11-13"
+        }
+      ],
+      "image": "images/chatgpt-gpt-image.png"
+    }
+  ]
+}

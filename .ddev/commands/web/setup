@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+
+## Description: Install WordPress with the CMS Provenance plugin and the Provenance Paper theme, then sign every page
+## Usage: setup [--locale=de_DE]
+## Example: "ddev setup" or "ddev setup --locale=en_US"
+
+# Safe to run again: every step checks whether it is already done.
+
+set -euo pipefail
+
+LOCALE="de_DE"
+for argument in "$@"; do
+    case "$argument" in
+        --locale=*) LOCALE="${argument#*=}" ;;
+        *) echo "Unknown option: $argument" >&2; exit 2 ;;
+    esac
+done
+
+PROJECT_ROOT=/var/www/html
+WP_ROOT="$PROJECT_ROOT/${DDEV_DOCROOT:-wordpress}"
+KEY_DIR="$PROJECT_ROOT/.keys"
+SITE_URL="${DDEV_PRIMARY_URL:?DDEV_PRIMARY_URL is not set}"
+
+step() { printf '\n\033[1m== %s\033[0m\n' "$1"; }
+wp() { command wp --path="$WP_ROOT" "$@"; }
+
+step "Plugin dependencies"
+composer install --no-dev --no-interaction --working-dir="$PROJECT_ROOT" --quiet
+echo "vendor/ ready"
+
+step "WordPress core"
+if [ -f "$WP_ROOT/wp-includes/version.php" ]; then
+    echo "already downloaded ($(wp core version))"
+else
+    wp core download --locale="$LOCALE" --skip-content
+fi
+
+step "Link plugin and theme"
+mkdir -p "$WP_ROOT/wp-content/plugins" "$WP_ROOT/wp-content/themes"
+# Relative links resolve the same on the host and in the container, which Mutagen needs.
+ln -sfn ../../.. "$WP_ROOT/wp-content/plugins/cms-provenance"
+ln -sfn ../../../themes/provenance-paper "$WP_ROOT/wp-content/themes/provenance-paper"
+echo "plugins/cms-provenance -> $(readlink "$WP_ROOT/wp-content/plugins/cms-provenance")"
+echo "themes/provenance-paper -> $(readlink "$WP_ROOT/wp-content/themes/provenance-paper")"
+
+step "wp-config.php"
+if [ ! -f "$WP_ROOT/wp-config.php" ]; then
+    echo "wp-config.php is missing. Run 'ddev restart' so that DDEV generates it, then run 'ddev setup' again." >&2
+    exit 1
+fi
+# DDEV regenerates a wp-config.php that still carries this marker on every restart,
+# which would drop CMS_PROVENANCE_KEY_DIR and leave every page unsigned.
+if grep -q '#ddev-generated' "$WP_ROOT/wp-config.php"; then
+    sed -i '/#ddev-generated/d' "$WP_ROOT/wp-config.php"
+    echo "removed #ddev-generated marker, DDEV will no longer overwrite the file"
+fi
+mkdir -p "$KEY_DIR"
+chmod 700 "$KEY_DIR"
+wp config set CMS_PROVENANCE_KEY_DIR "$KEY_DIR" --quiet
+echo "CMS_PROVENANCE_KEY_DIR = $KEY_DIR (outside the docroot)"
+
+step "Install site"
+if wp core is-installed 2>/dev/null; then
+    echo "already installed"
+else
+    wp core install \
+        --url="$SITE_URL" \
+        --title="CMS Provenance Dev" \
+        --admin_user=admin \
+        --admin_password=admin \
+        --admin_email=admin@example.org \
+        --skip-email
+fi
+wp rewrite structure '/%postname%/' --quiet
+
+step "Activate plugin and theme"
+wp plugin is-active cms-provenance || wp plugin activate cms-provenance
+wp theme activate provenance-paper
+wp cps keys list
+
+step "Records and signatures"
+wp cps backfill
+wp cps sign-all
+
+printf '\n\033[1;32mReady:\033[0m %s  (admin / admin)\n' "$SITE_URL"
+printf 'Audit endpoint: %s/.well-known/content-provenance\n' "$SITE_URL"

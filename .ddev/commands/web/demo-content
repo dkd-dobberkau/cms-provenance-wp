@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+
+## Description: Rebuild the content of demo.cms-provenance.org (five pages, sources, facts, image) and sign it
+## Usage: demo-content
+## Example: "ddev demo-content"
+
+# Run "ddev setup" first. Safe to run again.
+
+set -euo pipefail
+
+WP_ROOT="/var/www/html/${DDEV_DOCROOT:-wordpress}"
+wp() { command wp --path="$WP_ROOT" "$@"; }
+
+wp eval-file /var/www/html/demo/import.php --user=admin
+wp cps sign-all
