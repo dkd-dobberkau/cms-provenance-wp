@@ -77,6 +77,21 @@ add_action('init', static function (): void {
     }
 });
 
+/*
+ * Favicon for sites without a site icon. A site icon set in the Customizer or
+ * Site Editor wins. With a link in the head, browsers do not request
+ * /favicon.ico, which nginx answers with 404 when the file is missing.
+ */
+add_action('wp_head', static function (): void {
+    if (has_site_icon()) {
+        return;
+    }
+    printf(
+        '<link rel="icon" href="%s" type="image/svg+xml">' . "\n",
+        esc_url(get_template_directory_uri() . '/assets/favicon.svg')
+    );
+}, 99);
+
 add_action('init', static function (): void {
     register_block_pattern_category('provenance-paper', [
         'label' => __('Provenance Paper', 'provenance-paper'),

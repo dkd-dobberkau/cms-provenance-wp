@@ -1,0 +1,419 @@
+# Copyright (C) 2026 
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Provenance Paper 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/theme/provenance-paper\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-11-27T11:34:55+01:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: provenance-paper\n"
+
+#. Theme Name of the theme
+#: style.css
+#: functions.php:82
+msgid "Provenance Paper"
+msgstr ""
+
+#. Theme URI of the theme
+#: style.css
+msgid "https://cms-provenance.org"
+msgstr ""
+
+#. Description of the theme
+#: style.css
+msgid "Block theme for sites that publish signed provenance records. Paper, ink and a rust accent, set in Fraunces, Inter Tight and JetBrains Mono. Companion to the CMS Provenance plugin."
+msgstr ""
+
+#: functions.php:37
+msgid "Signed record"
+msgstr ""
+
+#: functions.php:38
+msgid "Unsigned record"
+msgstr ""
+
+#: functions.php:39
+#: patterns/hero.php:13
+msgid "Signed"
+msgstr ""
+
+#: functions.php:40
+msgid "Recorded"
+msgstr ""
+
+#: functions.php:41
+msgid "no key yet"
+msgstr ""
+
+#: functions.php:42
+msgid "pending"
+msgstr ""
+
+#. translators: 1: conformance level such as L4, 2: "signed with Ed25519" or "not signed"
+#: functions.php:44
+#, php-format
+msgid "Provenance record, level %1$s, %2$s"
+msgstr ""
+
+#. translators: %s: signature algorithm
+#: functions.php:46
+#, php-format
+msgid "signed with %s"
+msgstr ""
+
+#: functions.php:47
+#: patterns/record-panel.php:15
+msgid "not signed"
+msgstr ""
+
+#. translators: %s: date the source was accessed
+#: functions.php:49
+#, php-format
+msgid "accessed %s"
+msgstr ""
+
+#: functions.php:50
+msgid "no listing"
+msgstr ""
+
+#: functions.php:58
+msgid "Eyebrow"
+msgstr ""
+
+#: functions.php:59
+msgid "Lead"
+msgstr ""
+
+#: functions.php:62
+msgid "Record card"
+msgstr ""
+
+#: functions.php:65
+msgid "Stamp"
+msgstr ""
+
+#: functions.php:66
+msgid "Note"
+msgstr ""
+
+#: functions.php:69
+#: patterns/log.php:17
+msgid "Log"
+msgstr ""
+
+#: patterns/footer-row.php
+msgctxt "Pattern title"
+msgid "Footer row"
+msgstr ""
+
+#: patterns/footer-row.php:13
+msgid "Content with verifiable provenance"
+msgstr ""
+
+#: patterns/footer-row.php:18
+msgid "Audit endpoint"
+msgstr ""
+
+#: patterns/footer-row.php:21
+msgid "Public keys"
+msgstr ""
+
+#: patterns/footer-row.php:24
+msgid "Privacy"
+msgstr ""
+
+#: patterns/header-status.php
+msgctxt "Pattern title"
+msgid "Header status"
+msgstr ""
+
+#: patterns/header-status.php
+msgctxt "Pattern description"
+msgid "Filled by assets/js/record-panel.js from the page's record (\"Signed record\", \"Unsigned record\")."
+msgstr ""
+
+#: patterns/header-status.php:11
+#: patterns/provenance-note.php:13
+msgid "Provenance"
+msgstr ""
+
+#: patterns/hero.php
+msgctxt "Pattern title"
+msgid "Hero with record card and stamp"
+msgstr ""
+
+#: patterns/hero.php
+msgctxt "Pattern description"
+msgid "Large serif headline, lead text, two buttons, an example record card and a stamp that shows the level the audit endpoint claims for the site (filled by assets/js/record-panel.js)."
+msgstr ""
+
+#: patterns/hero.php:13
+msgid "Verifiable"
+msgstr ""
+
+#: patterns/hero.php:13
+msgid "In the open"
+msgstr ""
+
+#: patterns/hero.php:21
+msgid "Every page here is <em>signed</em>."
+msgstr ""
+
+#: patterns/hero.php:25
+msgid "Each post and page carries a provenance record: who wrote it, when it first appeared, when it last changed in substance."
+msgstr ""
+
+#: patterns/hero.php:25
+msgid "Anyone can check it."
+msgstr ""
+
+#: patterns/hero.php:29
+msgid "An Ed25519 signature covers the text as it is served. The audit endpoint lists every document, its content hash and its conformance level, following the Content Provenance Specification."
+msgstr ""
+
+#: patterns/hero.php:35
+msgid "Open the audit endpoint →"
+msgstr ""
+
+#: patterns/hero.php:38
+msgid "Read the specification"
+msgstr ""
+
+#: patterns/hero.php:50
+msgid "Site"
+msgstr ""
+
+#: patterns/hero.php:56
+msgid "audit endpoint"
+msgstr ""
+
+#: patterns/log.php
+msgctxt "Pattern title"
+msgid "Publication log (dark)"
+msgstr ""
+
+#: patterns/log.php
+msgctxt "Pattern description"
+msgid "Latest posts as a build log on ink: date, title, category."
+msgstr ""
+
+#: patterns/log.php:20
+msgid "What was published.<br><em>And when.</em>"
+msgstr ""
+
+#: patterns/log.php:46
+msgid "Nothing published yet."
+msgstr ""
+
+#: patterns/not-found.php
+msgctxt "Pattern title"
+msgid "Not found"
+msgstr ""
+
+#: patterns/not-found.php
+msgctxt "Pattern description"
+msgid "Content of the 404 template; a pattern so that its text can be translated."
+msgstr ""
+
+#: patterns/not-found.php:14
+msgid "No record <em>here</em>."
+msgstr ""
+
+#: patterns/not-found.php:17
+msgid "This address has no document. It may have moved, or it never existed."
+msgstr ""
+
+#: patterns/provenance-note.php
+msgctxt "Pattern title"
+msgid "Provenance note"
+msgstr ""
+
+#: patterns/provenance-note.php
+msgctxt "Pattern description"
+msgid "Tells readers where to verify the page. Place it outside <main> so it does not change the signed text."
+msgstr ""
+
+#: patterns/provenance-note.php:16
+msgid "This page carries a signed provenance record in its <head>. The signature covers the text of the article as served."
+msgstr ""
+
+#: patterns/provenance-note.php:19
+msgid "Verify:"
+msgstr ""
+
+#: patterns/record-panel.php
+msgctxt "Pattern title"
+msgid "Record panel"
+msgstr ""
+
+#: patterns/record-panel.php
+msgctxt "Pattern description"
+msgid "Stamp, record excerpt and facts or sources, filled by assets/js/record-panel.js from the page's own JSON-LD record. Lives in an <aside> outside <main>, so it never changes the signed text."
+msgstr ""
+
+#: patterns/record-panel.php:11
+msgid "Provenance record of this page"
+msgstr ""
+
+#: patterns/record-panel.php:13
+msgid "No record"
+msgstr ""
+
+#: patterns/record-panel.php:20
+msgid "Facts on this page"
+msgstr ""
+
+#: patterns/record-panel.php:24
+msgid "Sources on this page"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Ink"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Paper"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Paper edge"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Rule"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Accent"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Accent deep"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Muted"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Highlight"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "Done"
+msgstr ""
+
+#: theme.json
+msgctxt "Color name"
+msgid "White"
+msgstr ""
+
+#: theme.json
+msgctxt "Font family name"
+msgid "Fraunces"
+msgstr ""
+
+#: theme.json
+msgctxt "Font family name"
+msgid "Inter Tight"
+msgstr ""
+
+#: theme.json
+msgctxt "Font family name"
+msgid "JetBrains Mono"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Eyebrow"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Small"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Medium"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Lead"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Large"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Extra large"
+msgstr ""
+
+#: theme.json
+msgctxt "Font size name"
+msgid "Display"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "XS"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "S"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "M"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "L"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "XL"
+msgstr ""
+
+#: theme.json
+msgctxt "Space size name"
+msgid "XXL"
+msgstr ""
+
+#: theme.json
+msgctxt "Template part name"
+msgid "Header"
+msgstr ""
+
+#: theme.json
+msgctxt "Template part name"
+msgid "Footer"
+msgstr ""
+
+#: theme.json
+msgctxt "Custom template name"
+msgid "Page without title"
+msgstr ""

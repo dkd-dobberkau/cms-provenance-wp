@@ -13,6 +13,8 @@ Paper, ink and a rust accent, set in Fraunces, Inter Tight and JetBrains Mono. E
 
 The header navigation uses the menu with the slug "primary" when one exists.
 
+Translations: German (languages/de_DE.po). Without a site icon, the theme serves assets/favicon.svg.
+
 == Copyright ==
 
 Provenance Paper, Copyright 2026 the CMS Provenance contributors.
