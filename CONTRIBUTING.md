@@ -30,9 +30,10 @@ cd tests/conformance/reference/python
 uv run python verify_site.py   https://cms-provenance-wp.ddev.site/ --insecure
 uv run python check_endpoint.py https://cms-provenance-wp.ddev.site/ --insecure
 uv run python check_site.py    https://cms-provenance-wp.ddev.site/ --insecure
+uv run python check_facts.py   https://cms-provenance-wp.ddev.site/ --insecure
 ```
 
-All four must pass. A change that alters the canonical text, the hash or the
+All five must pass. A change that alters the canonical text, the hash or the
 signature must still reproduce every vector in `tests/conformance/vectors`
 byte for byte.
 
@@ -43,6 +44,7 @@ byte for byte.
   `.keys/` is ignored; keep it that way.
 - Templates of the theme keep exactly one `<main>`. Anything that differs per
   request belongs outside it or carries `data-cps-ignore`.
+- A stored signature is reused while the page's HTML and record stay the same; the plugin version is part of the record, so a release invalidates it. When you change how records are built without changing the version, empty the cache: `ddev mysql -e "TRUNCATE wp_cps_signatures"`.
 - Record what you verified, and what you did not, in `docs/ARCHITECTURE.md`.
 - Add an entry to `CHANGELOG.md` under "Unreleased".
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)

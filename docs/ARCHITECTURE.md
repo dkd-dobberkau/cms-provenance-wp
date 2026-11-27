@@ -8,10 +8,10 @@ How the Content Provenance Specification (draft 0.4) maps onto WordPress, and wh
 | --- | --- | --- |
 | 1 Provenance Record | `RecordBuilder`, `DocumentRepository`, `Editor`, `Lifecycle`, tables `cps_documents` | M1, working |
 | 2 Signature | `Canonicalization/*`, `Signing/*`, `Renderer`, table `cps_signatures` | M1, working |
-| 3 Facts | not built | planned |
-| 4 Audit Endpoint | `WellKnown` (`/.well-known/content-provenance`, `/keys`, `/keys/{id}`) | M1, working (no `/facts`) |
+| 3 Facts | `Facts/*`, `FactRepository`, `FactOutput`, `Renderer` (claims), `Editor` (meta box), post meta `_cps_facts` | M2, working |
+| 4 Audit Endpoint | `WellKnown` (`/.well-known/content-provenance`, `/keys`, `/keys/{id}`, `/facts/{id}`) | working |
 
-`src/Canonicalization` and `src/Signing` do not touch WordPress. They run in plain PHP and are tested against the conformance vectors with `php tests/run.php`. `src/WordPress` is the glue.
+`src/Canonicalization`, `src/Signing` and `src/Facts` do not touch WordPress. They run in plain PHP and are tested against the conformance vectors with `php tests/run.php`. `src/WordPress` is the glue.
 
 ## Decisions
 
@@ -42,8 +42,13 @@ A WordPress author archive slug is usually the login name. Publishing it as the 
 ### Keys are files, outside the web root
 Private keys never go into the database, a document or the endpoint. `KeyStore` writes one JSON file per key with mode 0600, refuses to read a key that others can read, and keeps retired keys so old signatures keep verifying. Set `CMS_PROVENANCE_KEY_DIR` in `wp-config.php` to a directory outside the web root. The fallback inside `wp-content` is protected by `.htaccess`, which nginx ignores; an admin notice says so.
 
+### Facts are post meta; anchors are added on output
+As in the TYPO3 extension, a fact is data next to the text, not markup in it: `_cps_facts` holds the list, and one `_cps_fact_id` row per fact lets `/facts/{id}` find its post, since that path names no document; ids are therefore unique across the site. The stored content is never changed. `FactOutput` wraps the first occurrence of the quoted words in `<span id="fact-{id}">` on `the_content` at priority 20, after `wptexturize`, so it sees the text as served. Wrapping adds an inline element around existing text, which leaves the canonical text and the signature unchanged (Section 3.3); the vectors in `vectors/facts` check this, including a quote that spans markup and is left unwrapped.
+
+The record claims only what a verifier can find. When signing, `Renderer` keeps a claim only if its words are in the canonical text, and puts the words in the spelling found there (the typographic form WordPress shows) into the claim, because `text` must quote the document exactly. The annotation at `/facts/{id}` is built from the signed record when there is one, so it agrees with it; a fact the record does not claim answers 404.
+
 ### Conformance claims
-The record claims L4 only because the Audit Endpoint lists every document that has a stored signature, and facts are optional. A document that is not signed is listed as L2. The endpoint claims the lowest level of the documents it lists. L1 (sitemap, canonical link, schema.org) is assumed from WordPress core and is not checked by the plugin; `check_site.py` does check it.
+The record claims L4 only because the Audit Endpoint lists every document that has a stored signature, and every listed fact conforms to Section 3.3. A document that is not signed is listed as L2. The endpoint claims the lowest level of the documents it lists. L1 (sitemap, canonical link, schema.org) is assumed from WordPress core and is not checked by the plugin; `check_site.py` does check it.
 
 ## Verified
 
@@ -72,7 +77,13 @@ The editor meta box in the block editor (WordPress 7.1.5), driven through the br
 - "Substantive revision" moves `lastSubstantiveRevision`; "confirm as accurate" sets only `maintainedDate`.
 - Found and fixed: the block editor posts the meta box on every save but never reloads it, so a ticked "substantive revision" stayed ticked and the next typo fix moved `lastSubstantiveRevision` again (09:53:23 → 09:53:39 on a save without changes). `assets/editor.js` now clears both one-shot boxes after a successful save and refreshes the dates from the `cps_provenance` REST field (edit context only); the same two saves leave the date unchanged.
 
-**Not tested yet:** MySQL, page-cache plugins, CDNs and HTML minifiers, multisite, page builders, subdirectory installs, Apache, the classic editor, `facts`.
+Facts (Layer 3), same DDEV site:
+
+- `php tests/run.php` (109 checks): for each of the three `vectors/facts` the claim round trip, the Web Annotation byte for byte (JCS), the anchors, an unchanged canonical text after anchoring and idempotence; the editor's line format; invalid facts.
+- The 14 facts of the TYPO3 demo, imported with `ddev demo-content`, and a page whose anchors the plugin inserted itself (a URI object, a quote with an apostrophe that WordPress shows as `’`, a quote not on the page, a duplicate id, an invalid line): `check_facts.py` 16 facts, 0 findings; `verify_site.py`, `check_endpoint.py`, `check_site.py` (L4) exit with 0. The duplicate and the invalid line were reported in the editor and not saved; the missing quote was left out of the record and its annotation answered 404.
+- The same conformance job on PHP 8.1 (Masterminds) in Docker: 14 facts, 0 findings, L4.
+
+**Not tested yet:** MySQL, page-cache plugins, CDNs and HTML minifiers, multisite, page builders, subdirectory installs, Apache, the classic editor.
 
 ## Known limits
 
@@ -81,12 +92,13 @@ The editor meta box in the block editor (WordPress 7.1.5), driven through the br
 - **Subdirectory installs.** `.well-known` must be at the host root (RFC 8615); the web server has to route it to WordPress.
 - **nginx** often denies dot-paths. Allow `location ^~ /.well-known/content-provenance`.
 - **`xmp`, `noembed`, `noframes`** contents are decoded by the supplementary-plane shim although the tokenizer treats them as raw text. They do not occur in themes in practice.
-- The editor surface is a classic meta box, not yet a block-editor sidebar.
+- The editor surface is a classic meta box, not yet a block-editor sidebar. Facts are entered as lines of text, not by selecting words in the text.
+- **Facts** are anchored only where the quoted words lie inside one text node; the first occurrence is used. A quote containing `|` cannot be entered in the meta box.
 
 ## Roadmap
 
-1. **M2** Layer 3: a block-editor format for marking a fact, `claim` in the record, `fact-{id}` anchors, `/facts/{id}` Web Annotations; run `check_facts.py`.
-2. **M3** Gutenberg sidebar replacing the meta box; Site Health checks (key location, `.well-known` reachable, page cache in front, PHP parser path).
+1. ~~**M2** Layer 3~~: done; `claim` in the record, `fact-{id}` anchors, `/facts/{id}` Web Annotations, `check_facts.py` in CI.
+2. **M3** Gutenberg sidebar replacing the meta box, with a "Fact" format for marking words in the text; Site Health checks (done: key, endpoint; open: page cache in front, PHP parser path).
 3. **M4** Multisite (key per site or per network), cache-plugin compatibility notes, `check_mx.py`.
 4. **M5** WordPress.org readiness: vendor prefixing of `masterminds/html5` (Strauss), i18n, readme.txt, plugin review.
-5. Run `check_site.py` / `verify_site.py` in CI against a wp-env site, as the TYPO3 demo does with DDEV.
+5. ~~Run the conformance checks in CI~~: done in `.gitlab-ci.yml`, without DDEV.

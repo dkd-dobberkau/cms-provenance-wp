@@ -16,6 +16,10 @@ declare(strict_types=1);
 use CmsProvenance\WordPress\Canonicalization\CanonicalText;
 use CmsProvenance\WordPress\Canonicalization\HtmlParser;
 use CmsProvenance\WordPress\Canonicalization\JsonCanonicalizer;
+use CmsProvenance\WordPress\Facts\Fact;
+use CmsProvenance\WordPress\Facts\FactAnchors;
+use CmsProvenance\WordPress\Facts\FactAnnotation;
+use CmsProvenance\WordPress\Facts\FactText;
 use CmsProvenance\WordPress\Signing\KeyStore;
 use CmsProvenance\WordPress\Signing\PageSigner;
 use CmsProvenance\WordPress\Signing\RecordSigner;
@@ -126,6 +130,79 @@ try {
     $rejected = true;
 }
 $check('non-integer numbers are rejected (A.4)', $rejected);
+
+// --- Facts (Section 3.3) against vectors/facts --------------------------------
+// JCS works on decoded JSON (objects, lists), not on PHP associative arrays.
+$asJson = static fn (mixed $value): mixed => json_decode(json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), false, 512, JSON_THROW_ON_ERROR);
+$factDirs = glob($vectors . '/facts/*', GLOB_ONLYDIR) ?: [];
+foreach ($factDirs as $dir) {
+    $name = 'facts/' . basename($dir);
+    $expected = json_decode((string) file_get_contents($dir . '/expected.json'), true, 512, JSON_THROW_ON_ERROR);
+    $input = (string) file_get_contents($dir . '/input.html');
+    $plain = (string) file_get_contents($dir . '/plain.html');
+    preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $input, $m);
+    $claims = json_decode($m[1], true, 512, JSON_THROW_ON_ERROR)['claim'];
+
+    $facts = [];
+    foreach ($claims as $claim) {
+        $fact = Fact::fromClaim($claim);
+        $facts[] = $fact;
+        $check("$name: claim round trip for {$fact->id}", $jcs->canonicalize($asJson($fact->claim($expected['documentUrl']))) === $jcs->canonicalize($asJson($claim)));
+        $check(
+            "$name: annotation for {$fact->id}",
+            $jcs->canonicalize($asJson(FactAnnotation::build($fact, $expected['documentUrl']))) === $jcs->canonicalize($asJson($expected['annotations'][$fact->id]))
+        );
+    }
+
+    $anchored = FactAnchors::insert($plain, $facts);
+    preg_match_all('#<span id="(fact-[^"]+)"[^>]*><span itemprop="text">(.*?)</span></span>#s', $anchored, $found, PREG_SET_ORDER);
+    $anchors = [];
+    foreach ($found as [, $id, $inner]) {
+        $anchors[$id] = $canonicalText->normalise(html_entity_decode($inner, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+    ksort($anchors);
+    $wanted = $expected['anchors'];
+    ksort($wanted);
+    $check("$name: anchors", $anchors === $wanted, json_encode($anchors, JSON_UNESCAPED_UNICODE));
+    $check("$name: anchors keep the canonical text", $canonicalText->extract($anchored) === $canonicalText->extract($plain));
+    $check("$name: inserting twice changes nothing", FactAnchors::insert($anchored, $facts) === $anchored);
+}
+$check('found facts vectors', count($factDirs) >= 3, 'found ' . count($factDirs));
+
+$invalid = 0;
+foreach ([
+    ['id' => 'a b', 'text' => 'x', 'subject' => 'https://e.org/s', 'predicate' => 'name', 'object' => 'v'],
+    ['id' => 'a', 'text' => 'x', 'subject' => 'not a uri', 'predicate' => 'name', 'object' => 'v'],
+    ['id' => 'a', 'text' => 'x', 'subject' => 'https://e.org/s', 'predicate' => 'name', 'object' => 'v', 'confidence' => 'sure'],
+    ['id' => 'a', 'text' => 'x', 'subject' => 'https://e.org/s', 'predicate' => 'name', 'object' => ['@id' => 'relative']],
+    ['id' => 'a', 'text' => '', 'subject' => 'https://e.org/s', 'predicate' => 'name', 'object' => 'v'],
+] as $data) {
+    try {
+        Fact::fromArray($data);
+    } catch (InvalidArgumentException) {
+        $invalid++;
+    }
+}
+$check('invalid facts are rejected', $invalid === 5, "$invalid of 5");
+$check(
+    'quotes inside script and title are not anchored',
+    !str_contains(FactAnchors::insert('<title>Paris</title><script>var c = "Paris";</script>', [Fact::fromArray(['id' => 'c', 'text' => 'Paris', 'subject' => 'https://e.org/s', 'predicate' => 'name', 'object' => 'v'])]), 'fact-c')
+);
+
+// Editor text form: one fact per line.
+$lines = "paris | Paris | https://en.wikipedia.org/wiki/Louvre | containedInPlace | <https://en.wikipedia.org/wiki/Paris> | https://en.wikipedia.org/wiki/Louvre | asserted\n"
+    . "count | 44 countries | https://e.org/wp | description | Attended by 44 countries |  | estimated | 1998-12-01\n"
+    . "\n"
+    . "broken | words | not-a-uri | name | v\n"
+    . "paris | again | https://e.org/s | name | v\n"
+    . "pipe | a | b | https://e.org/s | name | v | https://e.org/e | asserted | 2020-01-01 | 2021-01-01 | extra";
+$parsed = FactText::parse($lines);
+$check('fact text: valid lines parse', array_map(static fn (Fact $f): string => $f->id, $parsed['facts']) === ['paris', 'count'], json_encode(array_map(static fn (Fact $f): string => $f->id, $parsed['facts'])));
+$check('fact text: <URI> object becomes {"@id"}', $parsed['facts'][0]->object === ['@id' => 'https://en.wikipedia.org/wiki/Paris']);
+$check('fact text: empty optional field in the middle', $parsed['facts'][1]->evidence === null && $parsed['facts'][1]->validFrom === '1998-12-01');
+$check('fact text: invalid, duplicate and overlong lines are reported', count($parsed['problems']) === 3, json_encode($parsed['problems']));
+$reparsed = FactText::parse(FactText::format($parsed['facts']));
+$check('fact text: format and parse round trip', $reparsed['problems'] === [] && FactText::format($reparsed['facts']) === FactText::format($parsed['facts']));
 
 // --- Key store and page signer ---------------------------------------------
 $dir = sys_get_temp_dir() . '/cps-test-' . bin2hex(random_bytes(4));

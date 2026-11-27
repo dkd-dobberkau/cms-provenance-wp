@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install WordPress with the plugin, the theme and the demo content, serve it
-# with PHP's built-in server, sign every page and run the three site checks of
-# the conformance suite against it.
+# with PHP's built-in server, sign every page and run the site checks of the
+# conformance suite against it (signatures, endpoint, levels, facts).
 #
 # Expects PHP with mysqli, Composer, WP-CLI, uv and a reachable MySQL/MariaDB.
 # Run from a checkout with submodules. Configure with:
@@ -71,3 +71,4 @@ cd "$ROOT/tests/conformance/reference/python"
 uv run --quiet python verify_site.py "$SITE_URL/"
 uv run --quiet python check_endpoint.py "$SITE_URL/"
 uv run --quiet python check_site.py "$SITE_URL/"
+uv run --quiet python check_facts.py "$SITE_URL/"

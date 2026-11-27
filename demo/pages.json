@@ -17,7 +17,18 @@
           "accessDate": "2026-11-13"
         }
       ],
-      "image": null
+      "image": null,
+      "facts": [
+        {
+          "id": "ennigaldi-princess",
+          "text": "a princess at Ur",
+          "subject": "http://www.wikidata.org/entity/Q1339859",
+          "predicate": "https://schema.org/description",
+          "object": "Daughter of Nabonidus and high priestess of the moon god at Ur",
+          "evidence": "https://en.wikipedia.org/wiki/Ennigaldi-Nanna",
+          "confidence": "asserted"
+        }
+      ]
     },
     {
       "slug": "the-oldest-museum",
@@ -36,7 +47,40 @@
           "accessDate": "2026-11-13"
         }
       ],
-      "image": null
+      "image": null,
+      "facts": [
+        {
+          "id": "ennigaldi-parent",
+          "text": "a daughter of Nabonidus",
+          "subject": "http://www.wikidata.org/entity/Q1339859",
+          "predicate": "https://schema.org/parent",
+          "object": {
+            "@id": "http://www.wikidata.org/entity/Q239414"
+          },
+          "evidence": "https://en.wikipedia.org/wiki/Ennigaldi-Nanna",
+          "confidence": "asserted"
+        },
+        {
+          "id": "ur-museum-location",
+          "text": "at Ur",
+          "subject": "http://www.wikidata.org/entity/Q3014063",
+          "predicate": "https://schema.org/containedInPlace",
+          "object": {
+            "@id": "http://www.wikidata.org/entity/Q5699"
+          },
+          "evidence": "https://en.wikipedia.org/wiki/Ennigaldi-Nanna's_museum",
+          "confidence": "asserted"
+        },
+        {
+          "id": "ur-museum-date",
+          "text": "Around 530 BCE",
+          "subject": "http://www.wikidata.org/entity/Q3014063",
+          "predicate": "https://schema.org/foundingDate",
+          "object": "c. 530 BCE",
+          "evidence": "https://en.wikipedia.org/wiki/Ennigaldi-Nanna's_museum",
+          "confidence": "estimated"
+        }
+      ]
     },
     {
       "slug": "cabinets-of-curiosity",
@@ -55,7 +99,38 @@
           "accessDate": "2026-11-13"
         }
       ],
-      "image": null
+      "image": null,
+      "facts": [
+        {
+          "id": "ambras-location",
+          "text": "in the hills above Innsbruck",
+          "subject": "http://www.wikidata.org/entity/Q700764",
+          "predicate": "https://schema.org/containedInPlace",
+          "object": {
+            "@id": "http://www.wikidata.org/entity/Q1735"
+          },
+          "evidence": "https://en.wikipedia.org/wiki/Ambras_Castle",
+          "confidence": "asserted"
+        },
+        {
+          "id": "museum-wormianum-published",
+          "text": "published in 1655",
+          "subject": "https://en.wikipedia.org/wiki/Museum_Wormianum",
+          "predicate": "https://schema.org/datePublished",
+          "object": "1655",
+          "evidence": "https://en.wikipedia.org/wiki/Ole_Worm",
+          "confidence": "asserted"
+        },
+        {
+          "id": "ole-worm-death",
+          "text": "He died there in 1654",
+          "subject": "http://www.wikidata.org/entity/Q463570",
+          "predicate": "https://schema.org/deathDate",
+          "object": "1654",
+          "evidence": "https://en.wikipedia.org/wiki/Ole_Worm",
+          "confidence": "asserted"
+        }
+      ]
     },
     {
       "slug": "from-cabinet-to-public-museum",
@@ -84,7 +159,45 @@
           "accessDate": "2026-11-13"
         }
       ],
-      "image": null
+      "image": null,
+      "facts": [
+        {
+          "id": "ashmolean-opened",
+          "text": "opened in 1683",
+          "subject": "http://www.wikidata.org/entity/Q636400",
+          "predicate": "https://schema.org/foundingDate",
+          "object": "1683",
+          "evidence": "https://en.wikipedia.org/wiki/Ashmolean_Museum",
+          "confidence": "asserted"
+        },
+        {
+          "id": "sloane-collection-size",
+          "text": "around 71,000 objects",
+          "subject": "http://www.wikidata.org/entity/Q310326",
+          "predicate": "https://schema.org/description",
+          "object": "Bequeathed a collection of around 71,000 objects",
+          "evidence": "https://en.wikipedia.org/wiki/British_Museum",
+          "confidence": "estimated"
+        },
+        {
+          "id": "sloane-death",
+          "text": "died in 1753",
+          "subject": "http://www.wikidata.org/entity/Q310326",
+          "predicate": "https://schema.org/deathDate",
+          "object": "1753",
+          "evidence": "https://en.wikipedia.org/wiki/Hans_Sloane",
+          "confidence": "asserted"
+        },
+        {
+          "id": "louvre-opened",
+          "text": "In August 1793",
+          "subject": "http://www.wikidata.org/entity/Q19675",
+          "predicate": "https://schema.org/foundingDate",
+          "object": "1793-08-10",
+          "evidence": "https://en.wikipedia.org/wiki/Louvre",
+          "confidence": "asserted"
+        }
+      ]
     },
     {
       "slug": "the-biography-of-an-object",
@@ -103,7 +216,36 @@
           "accessDate": "2026-11-13"
         }
       ],
-      "image": "images/chatgpt-gpt-image.png"
+      "image": "images/chatgpt-gpt-image.png",
+      "facts": [
+        {
+          "id": "provenance-etymology",
+          "text": "the French provenir",
+          "subject": "http://www.wikidata.org/entity/Q1773840",
+          "predicate": "https://schema.org/description",
+          "object": "From French provenir, to come from",
+          "evidence": "https://en.wikipedia.org/wiki/Provenance",
+          "confidence": "asserted"
+        },
+        {
+          "id": "washington-principles",
+          "text": "attended by 44 countries",
+          "subject": "http://www.wikidata.org/entity/Q17354266",
+          "predicate": "https://schema.org/description",
+          "object": "Presented in December 1998 at a conference attended by 44 countries",
+          "evidence": "https://en.wikipedia.org/wiki/Washington_Principles_on_Nazi-Confiscated_Art",
+          "confidence": "asserted"
+        },
+        {
+          "id": "washington-principles-date",
+          "text": "In December 1998",
+          "subject": "http://www.wikidata.org/entity/Q17354266",
+          "predicate": "https://schema.org/datePublished",
+          "object": "1998-12",
+          "evidence": "https://en.wikipedia.org/wiki/Washington_Principles_on_Nazi-Confiscated_Art",
+          "confidence": "asserted"
+        }
+      ]
     }
   ]
 }

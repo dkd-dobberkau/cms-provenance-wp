@@ -20,6 +20,11 @@ All notable changes to this project are documented here. The format follows
   against a WordPress site on PHP 8.1 and 8.4, Trivy scan; Renovate config.
 - `ci/router.php` for PHP's built-in server, which otherwise answers 404 for
   `/.well-known/content-provenance`.
+- Facts (Layer 3, Section 3.3): facts per post in the editor's Provenance box,
+  `claim` in the signed record, `#fact-{id}` anchors added on output without
+  changing the canonical text, W3C Web Annotations at
+  `/.well-known/content-provenance/facts/{id}`. The demo content carries the
+  14 facts of the TYPO3 demo; CI runs `check_facts.py`.
 - Health checks (Site Health, admin notice, `wp cps check`): no active key,
   a key that cannot be used (unreadable, readable by others, damaged), keys
   inside the web root, unreachable audit endpoint.

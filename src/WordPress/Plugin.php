@@ -20,6 +20,7 @@ final class Plugin
     private ?KeyStore $keyStore = null;
     private ?DocumentRepository $repository = null;
     private ?RecordBuilder $recordBuilder = null;
+    private ?FactRepository $factRepository = null;
     private ?PageSigner $pageSigner = null;
 
     public static function boot(string $pluginFile): void
@@ -33,6 +34,7 @@ final class Plugin
         (new WellKnown($plugin))->register();
         (new Editor($plugin))->register();
         (new Health($plugin))->register();
+        (new FactOutput($plugin))->register();
         Cli::register($plugin);
     }
 
@@ -77,7 +79,12 @@ final class Plugin
 
     public function recordBuilder(): RecordBuilder
     {
-        return $this->recordBuilder ??= new RecordBuilder();
+        return $this->recordBuilder ??= new RecordBuilder($this->factRepository());
+    }
+
+    public function factRepository(): FactRepository
+    {
+        return $this->factRepository ??= new FactRepository();
     }
 
     public function pageSigner(): PageSigner

@@ -167,8 +167,21 @@ function cps_demo_page(array $page, int $authorId, ?array $image): int
     // Read by CmsProvenance\WordPress\WordPress\RecordBuilder::sources() and emitted as `citation`.
     update_post_meta($id, '_cps_sources', $page['sources']);
 
-    $facts = preg_match_all('/id="fact-[^"]+"/', $content);
-    WP_CLI::log(sprintf('Page %s: %s (%d sources, %d facts)', $verb, $page['title'], count($page['sources']), $facts));
+    // Layer 3: the same validation as the editor; a broken demo fact stops the import.
+    $facts = [];
+    foreach ($page['facts'] ?? [] as $data) {
+        try {
+            $facts[] = \CmsProvenance\WordPress\Facts\Fact::fromArray($data);
+        } catch (\InvalidArgumentException $exception) {
+            WP_CLI::error('Page ' . $page['slug'] . ', fact ' . $exception->getMessage());
+        }
+    }
+    $repository = \CmsProvenance\WordPress\WordPress\Plugin::instance()->factRepository();
+    $repository->save((int) $id, $facts);
+    $repository->saveProblems((int) $id, []);
+
+    $anchored = preg_match_all('/id="fact-[^"]+"/', $content);
+    WP_CLI::log(sprintf('Page %s: %s (%d sources, %d facts, %d already anchored in the content)', $verb, $page['title'], count($page['sources']), count($facts), $anchored));
 
     return (int) $id;
 }

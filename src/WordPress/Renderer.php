@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CmsProvenance\WordPress\WordPress;
 
+use CmsProvenance\WordPress\Canonicalization\CanonicalText;
 use CmsProvenance\WordPress\Signing\PageSigner;
 
 /**
@@ -100,6 +101,8 @@ final class Renderer
             if ($stored !== null && hash_equals((string) $stored->render_digest, $digest)) {
                 $json = (string) $stored->record_json;
             } else {
+                // The digest covers the unfiltered record; filtering depends only on $html, so it is deterministic.
+                $record = $this->withQuotedClaims($record, $html);
                 $signed = $this->plugin->pageSigner()->sign($html, $record, $this->plugin->endpointBase() . '/keys/');
                 if ($signed !== null) {
                     $json = PageSigner::toJson($signed);
@@ -108,6 +111,48 @@ final class Renderer
             }
         }
 
+        if ($key === null) {
+            $json = PageSigner::toJson($this->withQuotedClaims($record, $html));
+        }
+
         return substr_replace($html, '<script type="application/ld+json">' . $json . '</script>' . "\n", $headEnd, 0);
+    }
+
+    /**
+     * Section 3.3 / L4: every Fact the Record lists must quote words that are in
+     * the canonical text, exactly as shown. The claim takes the spelling found
+     * on the page (typographic quotes); a Fact whose words are gone (edited
+     * text, a theme that hides the content) is left out rather than claimed.
+     */
+    private function withQuotedClaims(\stdClass $record, string $html): \stdClass
+    {
+        if (empty($record->claim) || !is_array($record->claim)) {
+            return $record;
+        }
+
+        $canonicalText = new CanonicalText();
+        $text = $canonicalText->extract($html);
+        $kept = [];
+        foreach ($record->claim as $claim) {
+            $typed = (string) ($claim->text ?? '');
+            foreach (array_merge([$typed], FactOutput::otherSpellings($typed)) as $spelling) {
+                $quoted = $canonicalText->normalise($spelling);
+                if ($quoted !== '' && str_contains($text, $quoted)) {
+                    $claim = clone $claim;
+                    $claim->text = $spelling;
+                    $kept[] = $claim;
+                    break;
+                }
+            }
+        }
+
+        $record = clone $record;
+        if ($kept === []) {
+            unset($record->claim);
+        } else {
+            $record->claim = $kept;
+        }
+
+        return $record;
     }
 }

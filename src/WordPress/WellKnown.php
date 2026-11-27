@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CmsProvenance\WordPress\WordPress;
 
+use CmsProvenance\WordPress\Facts\Fact;
+use CmsProvenance\WordPress\Facts\FactAnnotation;
 use CmsProvenance\WordPress\Signing\KeyStore;
 
 /**
@@ -47,7 +49,8 @@ final class WellKnown
             $section === '' => $this->listing(),
             $section === 'keys' && $id === '' => $this->keyList(),
             $section === 'keys' => $this->key($id),
-            default => $this->respond(404, ['error' => 'Not found']), // Facts (Layer 3) are not implemented yet.
+            $section === 'facts' && $id !== '' => $this->fact($id),
+            default => $this->respond(404, ['error' => 'Not found']), // no listing of facts is defined (Section 3.4)
         };
     }
 
@@ -140,14 +143,68 @@ final class WellKnown
         $this->respond(200, $key->toEntry());
     }
 
+    /** Section 3.3: one Fact as a W3C Web Annotation. */
+    private function fact(string $factId): void
+    {
+        $postId = preg_match('/^[A-Za-z0-9_-]{1,100}$/', $factId) === 1 ? $this->plugin->factRepository()->postIdFor($factId) : null;
+        $post = $postId !== null ? get_post($postId) : null;
+        if (
+            !$post instanceof \WP_Post
+            || $post->post_status !== 'publish'
+            || $post->post_password !== ''
+            || !in_array($post->post_type, $this->plugin->postTypes(), true)
+        ) {
+            $this->respond(404, ['error' => 'Unknown fact']);
+        }
+
+        $fact = $this->claimedFact($post->ID, $factId);
+        if ($fact === null) {
+            $this->respond(404, ['error' => 'Unknown fact']);
+        }
+        $this->respond(200, FactAnnotation::build($fact, (string) get_permalink($post)), [], 'application/ld+json; charset=utf-8');
+    }
+
+    /**
+     * The Fact as the signed Record claims it: the Renderer puts the words as
+     * shown into the claim and leaves out Facts whose words are not on the
+     * page, so the annotation agrees with the Record. Before the page has been
+     * signed, the stored Fact is used.
+     */
+    private function claimedFact(int $postId, string $factId): ?Fact
+    {
+        $signature = $this->plugin->repository()->signature($postId);
+        if ($signature !== null) {
+            $record = json_decode((string) $signature->record_json, true);
+            foreach ((array) ($record['claim'] ?? []) as $claim) {
+                if (is_array($claim) && str_ends_with((string) ($claim['@id'] ?? ''), '#' . Fact::FRAGMENT_PREFIX . $factId)) {
+                    try {
+                        return Fact::fromClaim($claim);
+                    } catch (\InvalidArgumentException) {
+                        return null;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        foreach ($this->plugin->factRepository()->forPost($postId) as $fact) {
+            if ($fact->id === $factId) {
+                return $fact;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * @param array<string, mixed>  $body
      * @param array<string, string> $headers
      */
-    private function respond(int $status, array $body, array $headers = []): never
+    private function respond(int $status, array $body, array $headers = [], string $contentType = 'application/json; charset=utf-8'): never
     {
         status_header($status);
-        header('Content-Type: application/json; charset=utf-8');
+        header('Content-Type: ' . $contentType);
         header('Access-Control-Allow-Origin: *'); // Section 3.4: browser-based verifiers
         header('X-Content-Type-Options: nosniff');
         header('Cache-Control: public, max-age=300');

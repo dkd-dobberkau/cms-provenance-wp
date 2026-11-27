@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CmsProvenance\WordPress\WordPress;
 
+use CmsProvenance\WordPress\Facts\Fact;
+
 /**
  * Builds the Layer 1 Provenance Record of a post (Section 3.1) as a decoded
  * JSON-LD object. It contains no hash and no signature; PageSigner adds those
@@ -14,6 +16,10 @@ final class RecordBuilder
     public const SOURCES_META = '_cps_sources';
     public const IDENTITY_META = 'cps_external_identity';
     public const AUTHOR_URI_META = 'cps_author_uri';
+
+    public function __construct(private readonly ?FactRepository $facts = null)
+    {
+    }
 
     public function build(\WP_Post $post, object $document, int $level): \stdClass
     {
@@ -31,6 +37,10 @@ final class RecordBuilder
         $sources = $this->sources($post->ID);
         if ($sources !== []) {
             $record->citation = $sources;
+        }
+        $claims = $this->claims($post);
+        if ($claims !== []) {
+            $record->claim = $claims; // Section 3.3; the Renderer drops claims whose words are not on the page
         }
         $record->generator = 'WordPress ' . get_bloginfo('version') . ' + cms-provenance ' . CMS_PROVENANCE_VERSION;
         $record->cpsConformance = $level;
@@ -89,6 +99,26 @@ final class RecordBuilder
      *
      * @return list<\stdClass>
      */
+    /**
+     * Claims as decoded JSON objects: the JCS canonicalizer (Annex A.4) takes
+     * objects and lists, not PHP associative arrays.
+     *
+     * @return list<\stdClass>
+     */
+    private function claims(\WP_Post $post): array
+    {
+        $facts = $this->facts?->forPost($post->ID) ?? [];
+        if ($facts === []) {
+            return [];
+        }
+        $documentUrl = (string) get_permalink($post);
+
+        return array_map(
+            static fn (Fact $fact): \stdClass => json_decode((string) wp_json_encode($fact->claim($documentUrl), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), false),
+            $facts
+        );
+    }
+
     private function sources(int $postId): array
     {
         $stored = get_post_meta($postId, self::SOURCES_META, true);

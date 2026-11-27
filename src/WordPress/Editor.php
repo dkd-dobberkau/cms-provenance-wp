@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CmsProvenance\WordPress\WordPress;
 
+use CmsProvenance\WordPress\Facts\FactText;
+
 /**
  * Editor surface for Layer 1: sources, "save as substantive revision" and
  * "confirm as still accurate" (Stories E-2, E-3, A-1).
@@ -78,6 +80,20 @@ final class Editor
             . '<textarea id="cps_sources" name="cps_sources" rows="4" class="widefat" placeholder="https://example.org/study | What it supports | 2026-11-26">'
             . esc_textarea($this->sourcesAsText($post->ID)) . '</textarea>'
             . '<span class="description">' . esc_html__('One per line: URL | description | access date (YYYY-MM-DD).', 'cms-provenance') . '</span></p>';
+
+        $facts = $this->plugin->factRepository();
+        $problems = $facts->problems($post->ID);
+        echo '<div data-cps-fact-problems class="notice notice-warning inline"' . ($problems === [] ? ' hidden' : '') . '><ul>';
+        foreach ($problems as $problem) {
+            echo '<li>' . esc_html($problem) . '</li>';
+        }
+        echo '</ul></div>';
+        echo '<p><label for="cps_facts"><strong>' . esc_html__('Facts', 'cms-provenance') . '</strong></label>'
+            . '<textarea id="cps_facts" name="cps_facts" rows="5" class="widefat code" placeholder="revenue-2025 | 12.4 million EUR | https://example.org/company | revenue | 12400000 | https://example.org/report.pdf | measured">'
+            . esc_textarea(FactText::format($facts->forPost($post->ID))) . '</textarea>'
+            . '<span class="description">'
+            . esc_html__('One per line: id | quoted words | subject URI | predicate (URI or schema.org term) | object | evidence URI | confidence (measured, estimated, asserted) | valid from | valid until. Fields after the object are optional. Write a URI object as <https://…>. The quoted words must appear in the text exactly as written, within one paragraph and without formatting in between; the first occurrence is marked.', 'cms-provenance')
+            . '</span></p>';
     }
 
     public function save(int $postId, \WP_Post $post): void
@@ -94,6 +110,9 @@ final class Editor
         }
 
         update_post_meta($postId, RecordBuilder::SOURCES_META, $this->parseSources((string) wp_unslash($_POST['cps_sources'] ?? '')));
+        if (isset($_POST['cps_facts'])) {
+            $this->saveFacts($postId, (string) wp_unslash($_POST['cps_facts']));
+        }
 
         $repository = $this->plugin->repository();
         if ($repository->find($postId) === null) {
@@ -107,20 +126,52 @@ final class Editor
         }
     }
 
+    /**
+     * Valid lines are stored; invalid lines and ids another post already uses
+     * are reported, not stored. The fact path /facts/{id} names no Document,
+     * so an id must be unique across the site.
+     */
+    private function saveFacts(int $postId, string $text): void
+    {
+        $repository = $this->plugin->factRepository();
+        $parsed = FactText::parse($text);
+        $problems = $parsed['problems'];
+        $facts = [];
+        foreach ($parsed['facts'] as $fact) {
+            $owner = $repository->postIdFor($fact->id, $postId);
+            if ($owner !== null) {
+                $problems[] = sprintf(__('%1$s is already used by "%2$s" (ID %3$d); fact ids must be unique across the site.', 'cms-provenance'), $fact->id, get_the_title($owner), $owner);
+                continue;
+            }
+            $facts[] = $fact;
+        }
+
+        $repository->save($postId, $facts);
+        $repository->saveProblems($postId, $problems);
+    }
+
     /** Read-only REST field, edit context only, so the editor can refresh the box after a save. */
     public function registerRestField(): void
     {
         register_rest_field($this->plugin->postTypes(), self::REST_FIELD, [
-            'get_callback' => fn (array $post): ?array => current_user_can('edit_post', (int) $post['id']) ? $this->status((int) $post['id']) : null,
+            'get_callback' => fn (array $post): ?array => current_user_can('edit_post', (int) $post['id'])
+                ? ['record' => $this->status((int) $post['id']), 'factProblems' => $this->plugin->factRepository()->problems((int) $post['id'])]
+                : null,
             'schema' => [
-                'description' => 'Provenance record dates (RFC 3339, UTC); null before first publication.',
+                'description' => 'Provenance record dates (RFC 3339, UTC; null before first publication) and the problems of the last facts save.',
                 'type' => ['object', 'null'],
                 'context' => ['edit'],
                 'readonly' => true,
                 'properties' => [
-                    'firstPublished' => ['type' => 'string'],
-                    'lastSubstantiveRevision' => ['type' => 'string'],
-                    'maintainedDate' => ['type' => ['string', 'null']],
+                    'record' => [
+                        'type' => ['object', 'null'],
+                        'properties' => [
+                            'firstPublished' => ['type' => 'string'],
+                            'lastSubstantiveRevision' => ['type' => 'string'],
+                            'maintainedDate' => ['type' => ['string', 'null']],
+                        ],
+                    ],
+                    'factProblems' => ['type' => 'array', 'items' => ['type' => 'string']],
                 ],
             ],
         ]);
@@ -136,7 +187,7 @@ final class Editor
         wp_enqueue_script(
             'cms-provenance-editor',
             plugins_url('assets/editor.js', CMS_PROVENANCE_FILE),
-            ['wp-data', 'wp-core-data', 'wp-api-fetch'],
+            ['wp-data', 'wp-core-data', 'wp-api-fetch', 'wp-notices'],
             CMS_PROVENANCE_VERSION,
             ['in_footer' => true]
         );
