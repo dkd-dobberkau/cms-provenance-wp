@@ -26,4 +26,6 @@ All notable changes to this project are documented here. The format follows
 
 - PHP 8.4 (`Dom\HTMLDocument`), MariaDB 11.8, nginx: `php tests/run.php`
   (84 checks), `verify_site.py`, `check_endpoint.py`, `check_site.py` (L4).
+- PHP 8.1 and 8.2 (`masterminds/html5`): the same checks pass, and the content
+  hashes of the demo pages are identical to those under PHP 8.4.
   Details in `docs/ARCHITECTURE.md`.

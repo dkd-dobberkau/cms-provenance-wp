@@ -60,7 +60,13 @@ On WordPress 7.1.5 (de_DE), theme Twenty Twenty-Five, PHP 8.4.28, MariaDB 11.8, 
 - `wp cps backfill` and `wp cps sign-all`, then `verify_site.py` (2 of 2 valid), `check_endpoint.py` (conforms to Section 3.4) and `check_site.py` (L4 reached and claimed), all with exit code 0.
 - DDEV pitfall: `ddev restart` regenerates a `wp-config.php` that still carries `#ddev-generated` and drops `CMS_PROVENANCE_KEY_DIR`. Pages are then served unsigned (L2). Remove the marker before adding the constant.
 
-**Not tested yet:** MySQL, PHP 8.1/8.2, page-cache plugins, CDNs and HTML minifiers, multisite, page builders, subdirectory installs, Apache, the editor UI in a browser, `facts`.
+The `masterminds/html5` path, on the same DDEV site with the five pages of `ddev demo-content` (fact markup, typographic quotes, dashes, an image):
+
+- PHP 8.2.36 and PHP 8.1.34: `php tests/run.php` reports `Parser: Masterminds\HTML5` and passes all 84 checks. The web server was confirmed to run the same version without `Dom\HTMLDocument`.
+- `cps_signatures` was emptied before each run, because a matching `render_digest` reuses a stored signature without parsing again. `wp cps sign-all` then signed 5 of 5 pages; `verify_site.py` (5 of 5 valid), `check_endpoint.py` and `check_site.py` (L4) exit with 0.
+- The content hashes of all five pages are identical under PHP 8.1 (Masterminds) and PHP 8.4 (`Dom\HTMLDocument`), each computed from an empty cache.
+
+**Not tested yet:** MySQL, page-cache plugins, CDNs and HTML minifiers, multisite, page builders, subdirectory installs, Apache, the editor UI in a browser, `facts`.
 
 ## Known limits
 
