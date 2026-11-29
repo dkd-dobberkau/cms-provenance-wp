@@ -67,4 +67,12 @@ jobs:
             echo "Release $TAG exists already; its assets are not replaced." >&2
             exit 1
           fi
-          gh release create "$TAG" dist/* --verify-tag --notes-from-tag --title "${TAG#v}"
+          # This job has no checkout, so --notes-from-tag finds no tag: read the
+          # message of the annotated tag through the API instead.
+          tag_object="$(gh api "repos/$GH_REPO/git/refs/tags/$TAG" --jq 'select(.object.type == "tag") | .object.sha')"
+          if [ -z "$tag_object" ]; then
+            echo "$TAG is not an annotated tag; its message is the release text." >&2
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/git/tags/$tag_object" --jq .message > release-notes.md
+          gh release create "$TAG" dist/* --verify-tag --notes-file release-notes.md --title "${TAG#v}"

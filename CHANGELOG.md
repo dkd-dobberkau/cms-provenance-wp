@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Release workflow: the publish job read the release text with
+  `--notes-from-tag`, which needs the tag in a checkout the job does not have.
+  It failed for v0.2.0, whose release was then created by hand from the ZIP
+  the workflow had built. The text now comes from the tag object via the API.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added
