@@ -139,7 +139,7 @@ An object in angle brackets is a URI.
 
 The stored text is not changed. On output the first occurrence of the quoted words is wrapped in `<span id="fact-{id}">`, which leaves the canonical text and the signature unchanged; the typographic form WordPress shows (`it’s` for `it's`) is found as well. The quote must lie within one paragraph without formatting in between, otherwise it is not anchored and the annotation identifies it by its text only. A fact whose words are not on the page is left out of the record and its annotation answers 404, so the record never claims what a verifier cannot find.
 
-Mark content that differs per request inside the page (nonces, greetings) with `data-cps-ignore`; mark the editorial region with `data-cps-content` if the theme has no `<main>`.
+Mark text that differs per request inside the content root (greetings, counters) with `data-cps-ignore`; mark the editorial region with `data-cps-content` if the theme has no `<main>`.
 
 ## License
 
