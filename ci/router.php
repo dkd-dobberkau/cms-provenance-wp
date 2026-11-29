@@ -26,7 +26,10 @@ if (preg_match('#/\.(?!well-known/)#', rawurldecode($path)) === 1) {
     return true;
 }
 
-if ($path !== '/' && !str_ends_with($path, '.php') && is_file($wordpress . $path)) {
+// .php is compared case-insensitively: on macOS and Windows file systems
+// /x.PHP is the file x.php, and the built-in server would run it directly
+// instead of passing the request to WordPress.
+if ($path !== '/' && !str_ends_with(strtolower($path), '.php') && is_file($wordpress . $path)) {
     return false;
 }
 
