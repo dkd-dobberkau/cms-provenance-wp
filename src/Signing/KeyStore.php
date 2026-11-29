@@ -44,7 +44,7 @@ final class KeyStore
     {
         return $this->locked(function (): SigningKey {
             if ($this->activeKey() !== null) {
-                throw new \RuntimeException('An active key exists. Use rotate() to replace it.');
+                throw new \RuntimeException('An active key exists. Rotate the key to replace it.');
             }
 
             return $this->create();
