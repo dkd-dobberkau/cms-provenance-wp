@@ -18,6 +18,8 @@ PHP 8.1+, WordPress 6.4+, `ext-sodium`, `ext-mbstring`. On PHP < 8.4 the HTML5 p
 
 ## Install
 
+For a site in DDEV, follow [docs/INSTALL-DDEV.md](docs/INSTALL-DDEV.md) step by step.
+
 ```bash
 composer install --no-dev
 ```

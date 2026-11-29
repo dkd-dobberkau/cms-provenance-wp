@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `docs/INSTALL-DDEV.md`: installing the release ZIP in a DDEV project, with
+  the key directory outside the docroot, the nginx rule and the checks.
 - Release workflow (`.github/workflows/release.yml`, `ci/build-zip.sh`): a
   tag `v<version>` builds the plugin ZIP with `vendor/`, tests it on PHP 8.1
   and publishes it with its SHA-256 as a GitHub release.
