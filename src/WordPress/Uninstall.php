@@ -38,12 +38,12 @@ final class Uninstall
             $wpdb->delete($prefix . 'options', ['option_name' => $option]);
             wp_cache_delete($option, 'options');
         }
-        $wpdb->delete($prefix . 'postmeta', ['meta_key' => FactRepository::PROBLEMS_META]);
+        self::deleteMeta($prefix . 'postmeta', 'post_id', 'post_meta', FactRepository::PROBLEMS_META);
 
         if ($deleteRecords) {
             $wpdb->query("DROP TABLE IF EXISTS {$prefix}cps_documents");
             foreach ([FactRepository::FACTS_META, FactRepository::INDEX_META, FactRepository::TEXT_META, RecordBuilder::SOURCES_META] as $key) {
-                $wpdb->delete($prefix . 'postmeta', ['meta_key' => $key]);
+                self::deleteMeta($prefix . 'postmeta', 'post_id', 'post_meta', $key);
             }
         }
     }
@@ -56,7 +56,23 @@ final class Uninstall
         }
         global $wpdb;
         foreach ([RecordBuilder::AUTHOR_URI_META, RecordBuilder::IDENTITY_META] as $key) {
-            $wpdb->delete($userMetaTable ?? $wpdb->usermeta, ['meta_key' => $key]);
+            self::deleteMeta($userMetaTable ?? $wpdb->usermeta, 'user_id', 'user_meta', $key);
+        }
+    }
+
+    /**
+     * Deletes one meta key from every object, as delete_metadata(..., true)
+     * does, but for a given table (the tests use copies). The meta cache of
+     * each affected object is cleared: with a persistent object cache the
+     * deleted values would otherwise still be read.
+     */
+    private static function deleteMeta(string $table, string $idColumn, string $cacheGroup, string $key): void
+    {
+        global $wpdb;
+        $ids = $wpdb->get_col($wpdb->prepare("SELECT DISTINCT {$idColumn} FROM {$table} WHERE meta_key = %s", $key));
+        $wpdb->delete($table, ['meta_key' => $key]);
+        foreach ($ids as $id) {
+            wp_cache_delete((int) $id, $cacheGroup);
         }
     }
 }

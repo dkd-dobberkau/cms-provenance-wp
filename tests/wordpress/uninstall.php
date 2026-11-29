@@ -64,12 +64,19 @@ try {
 
     // CMS_PROVENANCE_DELETE_RECORDS_ON_UNINSTALL: everything the plugin stored goes.
     $setUp();
+    // A persistent object cache would still hand out the deleted meta.
+    wp_cache_set(1, ['_cps_facts' => ['x']], 'post_meta');
+    wp_cache_set(1, ['cps_author_uri' => ['x']], 'user_meta');
     Uninstall::site(true, $prefix);
     Uninstall::network(true, $prefix . 'usermeta');
+    $check('the post meta cache of affected posts is cleared', wp_cache_get(1, 'post_meta') === false);
+    $check('the user meta cache of affected users is cleared', wp_cache_get(1, 'user_meta') === false);
     $check('with the constant, the documents table is dropped too', !$exists('cps_documents') && !$exists('cps_signatures'));
     $check('with the constant, all plugin post meta goes', $postMeta() === ['_edit_lock'], implode(', ', $postMeta()));
     $check('with the constant, the author identities go', $userMeta() === ['nickname'], implode(', ', $userMeta()));
 } finally {
+    wp_cache_delete(1, 'post_meta');
+    wp_cache_delete(1, 'user_meta');
     foreach ($tables as $table) {
         $wpdb->query("DROP TABLE IF EXISTS cpstest_$table");
     }
