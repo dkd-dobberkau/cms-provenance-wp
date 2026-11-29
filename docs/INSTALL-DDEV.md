@@ -102,10 +102,10 @@ Without this rule the endpoint answers 403, and `wp cps check` reports that in s
 
 ```bash
 ddev wp rewrite structure '/%postname%/'
-ddev wp plugin install https://github.com/dkd-dobberkau/cms-provenance-wp/releases/download/v0.2.0/cms-provenance-0.2.0.zip --activate
+ddev wp plugin install https://github.com/dkd-dobberkau/cms-provenance-wp/releases/download/v0.2.1/cms-provenance-0.2.1.zip --activate
 ```
 
-Each release lists its ZIP and SHA-256 at <https://github.com/dkd-dobberkau/cms-provenance-wp/releases>. To install a downloaded ZIP, copy it into the project folder and pass the path inside the container, for example `ddev wp plugin install /var/www/html/cms-provenance-0.2.0.zip --activate`.
+Each release lists its ZIP and SHA-256 at <https://github.com/dkd-dobberkau/cms-provenance-wp/releases>. To install a downloaded ZIP, copy it into the project folder and pass the path inside the container, for example `ddev wp plugin install /var/www/html/cms-provenance-0.2.1.zip --activate`.
 
 Activation creates the tables and the first signing key. Optionally activate the bundled block theme as well, which shows each page's record:
 

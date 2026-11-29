@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-29
+
 ### Fixed
 
 - `wp cps keys generate` and `rotate` end with the reason (`Error: An active
@@ -16,6 +18,11 @@ All notable changes to this project are documented here. The format follows
   `--notes-from-tag`, which needs the tag in a checkout the job does not have.
   It failed for v0.2.0, whose release was then created by hand from the ZIP
   the workflow had built. The text now comes from the tag object via the API.
+
+### Changed
+
+- `docs/INSTALL-DDEV.md` warns that `ddev delete` removes the key volume of
+  variant B, and the private key with it.
 
 ## [0.2.0] - 2026-11-29
 
