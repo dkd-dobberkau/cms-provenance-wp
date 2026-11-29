@@ -109,7 +109,9 @@ Other environments:
 
 - **Multisite** (subdirectory network, Docker, PHP 8.4, MariaDB): publishing on a second site crashed WordPress, because the tables existed only for the site the plugin was activated on (`DocumentRepository::ensure` threw "Could not create provenance record"). Fixed: network activation creates the tables of every site, `wp_initialize_site` those of later sites (when the plugin is network-active), and `ensure()` creates missing tables instead of failing. Re-tested with one site created before and one after activation: both publish, main site L4 and signed, subsites L3 and signed, endpoint lists the main site, `verify_site` valid, no fatal errors.
 
-**Not tested yet:** subdomain and domain-mapped networks, other page-cache plugins, CDNs and HTML minifiers, page builders, subdirectory installs.
+**Subdomain network** (throwaway DDEV, WordPress 7.1.5, PHP 8.4, plugin installed from the release ZIP, network-activated): main site, `b.` and `c.` each serve their own listing and `/keys`, all reach L4 once posts have an author, a page of `b.` verifies against `b.…/keys`. Archived, spam and deactivated sites answer 410 at the endpoint as at the front end (before `siteIsBlocked` the endpoint answered 200). Deleting a site drops its `cps_*` tables.
+
+**Not tested yet:** domain-mapped networks, other page-cache plugins, CDNs and HTML minifiers, page builders, subdirectory installs.
 
 ## Known limits
 

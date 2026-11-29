@@ -54,7 +54,9 @@ final class Fact
             $problems[] = new FactProblem(FactProblem::INVALID_SUBJECT, [], $id);
         }
         $predicate = $string('predicate');
-        if ($predicate === null || preg_match('/\s/', $predicate) === 1) {
+        // A schema.org term, or a URI under the same scheme rules as the other URIs.
+        if ($predicate === null || preg_match('/\s/', $predicate) === 1
+            || (preg_match('/^[a-z][a-z0-9+.-]*:/i', $predicate) === 1 && !self::isAbsoluteUri($predicate))) {
             $problems[] = new FactProblem(FactProblem::INVALID_PREDICATE, [], $id);
         }
 

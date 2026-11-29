@@ -144,11 +144,10 @@ final class RecordBuilder
             return [];
         }
 
+        // Validated again on read: rows stored before the meta's sanitize_callback,
+        // or under a post type added later, never reached SourceList.
         $sources = [];
-        foreach ($stored as $source) {
-            if (!is_array($source) || empty($source['url']) || empty($source['name']) || empty($source['accessDate'])) {
-                continue;
-            }
+        foreach (SourceList::fromRows($stored) as $source) {
             $sources[] = (object) [
                 '@type' => 'WebPage',
                 'url' => (string) $source['url'],

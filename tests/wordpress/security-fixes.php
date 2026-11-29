@@ -114,6 +114,54 @@ $check('a site marked as spam does not', WellKnown::siteIsBlocked($site(['spam' 
 $check('a deleted site does not', WellKnown::siteIsBlocked($site(['deleted' => '1'])) === true);
 $check('a site not yet activated does not', WellKnown::siteIsBlocked($site(['deleted' => '2'])) === true);
 
+// --- Only the canonical rendering of a post is signed ---------------------------
+// One signature row per post is what the Audit Endpoint publishes, so variants
+// (oEmbed view, page 2, comment pages, reply links) must not replace it.
+$gatePostId = wp_insert_post(['post_title' => 'CPS gate test', 'post_content' => '<p>One</p><!--nextpage--><p>Two</p>', 'post_status' => 'publish']);
+$savedQuery = $GLOBALS['wp_query'];
+$savedGet = $_GET;
+try {
+    $at = static function (array $vars) use ($gatePostId): bool {
+        $GLOBALS['wp_query'] = new WP_Query(['p' => $gatePostId] + $vars);
+        $GLOBALS['wp_the_query'] = $GLOBALS['wp_query'];
+
+        return Renderer::isVariant();
+    };
+    $_GET = [];
+    $check('the canonical rendering is no variant', $at([]) === false);
+    $check('the oEmbed view is a variant', $at(['embed' => true]) === true);
+    $check('page 2 of a paginated post is a variant', $at(['page' => 2]) === true);
+    $check('a comment page is a variant', $at(['cpage' => 2]) === true);
+    $_GET = ['replytocom' => '5'];
+    $check('a reply link is a variant', $at([]) === true);
+    $_GET = [];
+    add_filter('cms_provenance_should_sign', '__return_false');
+    $check('the filter can exclude a rendering', $at([]) === true);
+    remove_filter('cms_provenance_should_sign', '__return_false');
+} finally {
+    $GLOBALS['wp_query'] = $savedQuery;
+    $GLOBALS['wp_the_query'] = $savedQuery;
+    $_GET = $savedGet;
+    wp_delete_post($gatePostId, true);
+}
+
+// --- Sources are validated when the record is built, not only when stored -------
+global $wpdb;
+$sourcePostId = wp_insert_post(['post_title' => 'CPS legacy sources', 'post_content' => '<p>x</p>', 'post_status' => 'publish']);
+try {
+    // A row written before the sanitize_callback existed, straight into the table.
+    $wpdb->insert($wpdb->postmeta, ['post_id' => $sourcePostId, 'meta_key' => '_cps_sources', 'meta_value' => serialize([
+        ['url' => 'javascript:alert(1)', 'name' => 'Legacy', 'accessDate' => 'yesterday'],
+        ['url' => 'https://example.org/', 'name' => 'Good', 'accessDate' => '2026-01-01'],
+    ])]);
+    wp_cache_delete($sourcePostId, 'post_meta');
+    $record = (new CmsProvenance\WordPress\WordPress\RecordBuilder())->build(get_post($sourcePostId), (object) ['document_uri' => 'urn:uuid:00000000-0000-4000-8000-000000000009', 'first_published_at' => '2026-01-01 00:00:00', 'last_substantive_at' => '2026-01-01 00:00:00', 'maintained_at' => null], 3);
+    $urls = array_map(static fn (object $source): string => $source->url, $record->citation ?? []);
+    $check('a stored javascript: source is not signed', $urls === ['https://example.org/'], implode(', ', $urls));
+} finally {
+    wp_delete_post($sourcePostId, true);
+}
+
 // --- Facts and sources are cleaned on every write, not only by the editors -------
 // XML-RPC custom_fields and other callers of update_post_meta() bypass the
 // editors' save handlers; a sanitize_callback catches all of them.

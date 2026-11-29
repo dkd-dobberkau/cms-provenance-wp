@@ -260,7 +260,10 @@ foreach (['javascript:alert(1)', 'JavaScript:alert(1)', 'vbscript:msgbox', 'data
     $check("fact subject $uri is refused", $refusedUri($withUri('subject', $uri)));
     $check("fact evidence $uri is refused", $refusedUri($withUri('evidence', $uri)));
     $check("fact object URI $uri is refused", $refusedUri(['id' => 'u', 'text' => 'w', 'subject' => 'https://e.org/s', 'predicate' => 'name', 'object' => ['@id' => $uri]]));
+    $check("fact predicate $uri is refused", $refusedUri($withUri('predicate', $uri)));
 }
+$check('a schema.org term as predicate is accepted', !$refusedUri($withUri('predicate', 'containedInPlace')));
+$check('a predicate URI is accepted', !$refusedUri($withUri('predicate', 'https://schema.org/containedInPlace')));
 foreach (['https://e.org/x', 'urn:isbn:9780000000000', 'did:example:123', 'mailto:a@e.org'] as $uri) {
     $check("fact subject $uri is accepted", !$refusedUri($withUri('subject', $uri)));
 }

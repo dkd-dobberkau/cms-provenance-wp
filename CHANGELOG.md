@@ -11,6 +11,23 @@ All notable changes to this project are documented here. The format follows
 - Release workflow (`.github/workflows/release.yml`, `ci/build-zip.sh`): a
   tag `v<version>` builds the plugin ZIP with `vendor/`, tests it on PHP 8.1
   and publishes it with its SHA-256 as a GitHub release.
+- Filter `cms_provenance_should_sign`: return false to leave a rendering
+  unsigned (for plugins whose output varies per visitor).
+
+### Security
+
+- Only the canonical rendering of a post is signed. An anonymous request for
+  the oEmbed view (`/embed/`), page 2 of a paginated post, a comment page or a
+  reply link replaced the stored signature that the audit endpoint publishes:
+  the listed hash no longer matched the page, and facts outside that view
+  answered 404 until the next ordinary page view.
+- Customizer previews are not signed. A shared changeset preview link let a
+  logged-out visitor get a page signed with the site key that contained
+  unpublished changes.
+- A fact predicate that is a URI follows the same scheme rules as the other
+  fact URIs (`javascript:`, `vbscript:`, `data:`, `file:` are refused).
+- Sources are validated again when the record is built, so rows stored before
+  the meta's `sanitize_callback` are not signed unchecked.
 
 ## [0.1.0] - 2026-11-29
 

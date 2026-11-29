@@ -51,7 +51,9 @@ final class Renderer
             || !is_singular($this->plugin->postTypes())
             || is_user_logged_in()
             || self::isPersonalised()
+            || self::isVariant()
             || is_preview()
+            || is_customize_preview()
             || is_feed()
             || is_404()
             || post_password_required()
@@ -77,6 +79,22 @@ final class Renderer
     public static function isPersonalised(): bool
     {
         return wp_get_unapproved_comment_author_email() !== '';
+    }
+
+    /**
+     * Whether this is another rendering of the post than its page: the oEmbed
+     * view, page 2 and later of a paginated post, a comment page or a reply
+     * link. The post has one stored signature, which the Audit Endpoint
+     * publishes; only the canonical rendering may replace it. Plugins that vary
+     * the page per visitor can exclude a request with cms_provenance_should_sign.
+     */
+    public static function isVariant(): bool
+    {
+        return is_embed()
+            || (int) get_query_var('page') > 1
+            || (int) get_query_var('cpage') > 0
+            || isset($_GET['replytocom'])
+            || !apply_filters('cms_provenance_should_sign', true);
     }
 
     /** Output buffer callback. Never lets an error take the page down. */
