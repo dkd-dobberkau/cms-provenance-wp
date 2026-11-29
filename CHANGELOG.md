@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-29
+
 ### Added
 
 - Plugin (M1): provenance records (Layer 1), Ed25519 page signatures (Layer 2)
