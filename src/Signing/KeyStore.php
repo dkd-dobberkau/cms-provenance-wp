@@ -11,6 +11,11 @@ namespace CmsProvenance\WordPress\Signing;
  * One JSON file per key in a directory that should lie outside the web root.
  * Files are created with mode 0600. A key that has been retired stays on disk
  * and stays published, so signatures made before the rotation keep verifying.
+ *
+ * The key id is public (it is listed at /keys), so the file name carries a
+ * random suffix: where the directory is web-served after all, the URL of a
+ * private key cannot be derived from the listing. Files named "<keyId>.json"
+ * from earlier versions are still read.
  */
 final class KeyStore
 {
@@ -45,7 +50,7 @@ final class KeyStore
     {
         $active = $this->activeKey();
         if ($active !== null) {
-            $this->write($active->keyId, ['retiredAt' => gmdate('Y-m-d\TH:i:s\Z')] + $this->read($active->keyId));
+            $this->write($this->existingPath($active->keyId), ['retiredAt' => gmdate('Y-m-d\TH:i:s\Z')] + $this->read($active->keyId));
         }
 
         return $this->create();
@@ -96,7 +101,7 @@ final class KeyStore
         if (!self::isValidKeyId($keyId)) {
             throw new \InvalidArgumentException('Invalid key id.');
         }
-        $file = $this->path($keyId);
+        $file = $this->existingPath($keyId);
         $permissions = @fileperms($file);
         if ($permissions !== false && ($permissions & 0o007) !== 0) {
             throw new \RuntimeException('Private key file is readable by others: ' . $file);
@@ -113,13 +118,14 @@ final class KeyStore
 
         $base = 'site-key-' . gmdate('Y-m');
         $keyId = $base;
-        for ($n = 2; file_exists($this->path($keyId)); $n++) {
+        for ($n = 2; $this->findPath($keyId) !== null; $n++) {
             $keyId = $base . '-' . $n;
         }
 
         $pair = sodium_crypto_sign_keypair();
         $createdAt = gmdate('Y-m-d\TH:i:s\Z');
-        $this->write($keyId, [
+        $file = rtrim($this->directory, '/') . '/' . $keyId . '-' . bin2hex(random_bytes(16)) . '.json';
+        $this->write($file, [
             'keyId' => $keyId,
             'algorithm' => RecordSigner::ALGORITHM,
             'secretKey' => sodium_bin2base64(sodium_crypto_sign_secretkey($pair), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING),
@@ -135,7 +141,7 @@ final class KeyStore
     /** @return array<string, mixed> */
     private function read(string $keyId): array
     {
-        $data = json_decode((string) file_get_contents($this->path($keyId)), true);
+        $data = json_decode((string) file_get_contents($this->existingPath($keyId)), true);
         if (!is_array($data)) {
             throw new \RuntimeException('Unreadable key file for ' . $keyId);
         }
@@ -144,9 +150,8 @@ final class KeyStore
     }
 
     /** @param array<string, mixed> $data */
-    private function write(string $keyId, array $data): void
+    private function write(string $file, array $data): void
     {
-        $file = $this->path($keyId);
         $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
         // Create with 0600 from the start; never write the secret to a file other users can read.
@@ -161,12 +166,29 @@ final class KeyStore
         }
     }
 
-    private function path(string $keyId): string
+    private function existingPath(string $keyId): string
+    {
+        return $this->findPath($keyId) ?? throw new \RuntimeException('No key file for ' . $keyId);
+    }
+
+    /** "<keyId>-<32 hex>.json", or "<keyId>.json" as written by earlier versions. */
+    private function findPath(string $keyId): ?string
     {
         if (!self::isValidKeyId($keyId)) {
             throw new \InvalidArgumentException('Invalid key id.');
         }
+        $directory = rtrim($this->directory, '/');
+        $legacy = $directory . '/' . $keyId . '.json';
+        if (is_file($legacy)) {
+            return $legacy;
+        }
+        $pattern = '/^' . preg_quote($keyId, '/') . '-[0-9a-f]{32}\.json$/';
+        foreach (glob($directory . '/*.json') ?: [] as $file) {
+            if (preg_match($pattern, basename($file)) === 1) {
+                return $file;
+            }
+        }
 
-        return rtrim($this->directory, '/') . '/' . $keyId . '.json';
+        return null;
     }
 }

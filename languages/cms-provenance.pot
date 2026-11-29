@@ -165,12 +165,17 @@ msgstr ""
 msgid "Fact %1$d: %2$s"
 msgstr ""
 
+#: src/WordPress/FactRepository.php:107
+#, php-format
+msgid "Fact %1$d: %2$s is already used elsewhere on the site; fact ids must be unique across the site."
+msgstr ""
+
 #: src/WordPress/FactRepository.php:98
 #, php-format
 msgid "Fact %1$d: the id %2$s is used twice on this page."
 msgstr ""
 
-#: src/WordPress/FactRepository.php:103
+#: src/WordPress/FactRepository.php:106
 #, php-format
 msgid "Fact %1$d: %2$s is already used by \"%3$s\" (ID %4$d); fact ids must be unique across the site."
 msgstr ""

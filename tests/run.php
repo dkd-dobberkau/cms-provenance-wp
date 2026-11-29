@@ -254,7 +254,19 @@ $store = new KeyStore($dir);
 $check('no key before generate', $store->activeKey() === null);
 $first = $store->generate();
 $check('active key after generate', $store->activeKey()?->keyId === $first->keyId);
-$check('key file is mode 0600', (fileperms($dir . '/' . $first->keyId . '.json') & 0o777) === 0o600);
+$keyFiles = glob($dir . '/*.json') ?: [];
+$check('one key file after generate', count($keyFiles) === 1);
+$check('key file is mode 0600', $keyFiles !== [] && (fileperms($keyFiles[0]) & 0o777) === 0o600);
+// The key id is public (/keys). A file name derived from it would give anyone the
+// URL of the private key wherever the directory is web-served.
+$check('key file name cannot be derived from the public key id', $keyFiles !== [] && basename($keyFiles[0]) !== $first->keyId . '.json' && strlen(basename($keyFiles[0], '.json')) >= strlen($first->keyId) + 33, $keyFiles[0] ?? '');
+$check('key is found by id despite the file name', $store->find($first->keyId)?->keyId === $first->keyId && strlen($store->secretKey($first->keyId)) === SODIUM_CRYPTO_SIGN_SECRETKEYBYTES);
+$legacy = sys_get_temp_dir() . '/cps-test-legacy-' . bin2hex(random_bytes(4));
+$legacyKey = (new KeyStore($legacy))->generate();
+rename(glob($legacy . '/*.json')[0], $legacy . '/' . $legacyKey->keyId . '.json');
+$check('a key file from before the change is still read', strlen((new KeyStore($legacy))->secretKey($legacyKey->keyId)) === SODIUM_CRYPTO_SIGN_SECRETKEYBYTES);
+array_map('unlink', glob($legacy . '/*.json') ?: []);
+@rmdir($legacy);
 $refused = false;
 try {
     $store->generate();

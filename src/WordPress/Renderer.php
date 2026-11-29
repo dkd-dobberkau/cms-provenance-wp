@@ -25,7 +25,9 @@ use CmsProvenance\WordPress\Signing\PageSigner;
  * every request signs again.
  *
  * Only anonymous requests are signed: the admin bar and other per-user markup
- * are not part of what a verifier fetches.
+ * are not part of what a verifier fetches. A logged-out commenter counts as a
+ * user here: WordPress shows them their own comments awaiting moderation, and
+ * the site must not sign, or list, text it has not published.
  */
 final class Renderer
 {
@@ -48,6 +50,7 @@ final class Renderer
             is_admin()
             || !is_singular($this->plugin->postTypes())
             || is_user_logged_in()
+            || self::isPersonalised()
             || is_preview()
             || is_feed()
             || is_404()
@@ -64,6 +67,16 @@ final class Renderer
 
         $this->post = $post;
         ob_start([$this, 'process']);
+    }
+
+    /**
+     * Whether WordPress renders this logged-out request for one visitor: it shows
+     * unapproved comments to the commenter, keyed on the comment author cookie
+     * (which the client sets) or on ?unapproved with a moderation hash.
+     */
+    public static function isPersonalised(): bool
+    {
+        return wp_get_unapproved_comment_author_email() !== '';
     }
 
     /** Output buffer callback. Never lets an error take the page down. */

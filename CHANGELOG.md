@@ -37,6 +37,25 @@ All notable changes to this project are documented here. The format follows
   a key that cannot be used (unreadable, readable by others, damaged), keys
   inside the web root, unreachable audit endpoint.
 
+### Security
+
+- A logged-out commenter could make the site sign, and list at the audit
+  endpoint, a rendering that contained their own comment awaiting moderation
+  (themes with comments inside `<main>`, such as Twenty Twenty-Four and
+  Twenty Twenty-Five). Requests that WordPress personalises for a commenter are
+  no longer signed.
+- Key files get a random suffix (`<keyId>-<32 hex>.json`). The key id is
+  public at `/keys`, so on servers that ignore `.htaccess` (nginx) the private
+  key in the fallback directory `wp-content/cps-keys` could be downloaded at a
+  derivable URL. Files named `<keyId>.json` are still read; a site that ran on
+  the fallback directory under nginx should run `wp cps keys rotate` and set
+  `CMS_PROVENANCE_KEY_DIR`.
+- `wp cps check` now fails (exit 1) when the signing key lies inside the web
+  root, as the README says.
+- The duplicate fact id message names the other post only to users who may
+  read it; it disclosed titles and IDs of private posts and unpublished pages
+  to contributors and authors.
+
 ### Fixed
 
 - Fact validation messages are translatable (German included): `src/Facts`

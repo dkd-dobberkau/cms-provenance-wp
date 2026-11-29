@@ -45,17 +45,33 @@ final class Cli
             $results['audit endpoint'] = $health->auditEndpoint();
         }
 
-        $critical = false;
         foreach ($results as $name => $result) {
             $line = sprintf('%-15s %-11s %s. %s', $name, $result['status'], $result['label'], $result['description']);
             $result['status'] === Health::GOOD ? \WP_CLI::log($line) : \WP_CLI::warning($line);
-            $critical = $critical || $result['status'] === Health::CRITICAL;
         }
 
-        if ($critical) {
-            \WP_CLI::error('Pages are not signed or cannot be verified.');
+        if (self::fails($results)) {
+            \WP_CLI::error('Pages are not signed, cannot be verified, or the signing key lies inside the web root.');
         }
         \WP_CLI::success('Pages can be signed and verified.');
+    }
+
+    /**
+     * The check fails on any critical result, and also when the signing key is
+     * merely "recommended": that status means the key lies inside the web root,
+     * where only Apache keeps it from being downloaded.
+     *
+     * @param array<string, array{status: string, label: string, description: string}> $results
+     */
+    public static function fails(array $results): bool
+    {
+        foreach ($results as $name => $result) {
+            if ($result['status'] === Health::CRITICAL || ($name === 'signing key' && $result['status'] !== Health::GOOD)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

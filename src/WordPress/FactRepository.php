@@ -100,7 +100,11 @@ final class FactRepository
             }
             $owner = $this->postIdFor($fact->id, $postId);
             if ($owner !== null) {
-                $problems[] = sprintf(__('Fact %1$d: %2$s is already used by "%3$s" (ID %4$d); fact ids must be unique across the site.', 'cms-provenance'), $position + 1, $fact->id, get_the_title($owner), $owner);
+                // Name the other post only to a user who may read it: the lookup covers
+                // private and unpublished posts, and ids are easy to guess.
+                $problems[] = current_user_can('read_post', $owner)
+                    ? sprintf(__('Fact %1$d: %2$s is already used by "%3$s" (ID %4$d); fact ids must be unique across the site.', 'cms-provenance'), $position + 1, $fact->id, get_the_title($owner), $owner)
+                    : sprintf(__('Fact %1$d: %2$s is already used elsewhere on the site; fact ids must be unique across the site.', 'cms-provenance'), $position + 1, $fact->id);
                 continue;
             }
             $owned[$fact->id] = true;
