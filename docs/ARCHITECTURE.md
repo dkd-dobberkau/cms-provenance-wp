@@ -22,7 +22,7 @@ Consequences that follow from this:
 
 - A page is signed only once it has been rendered for an anonymous visitor with the current key. `wp cps sign-all` does this by requesting every page.
 - Saving a post, switching theme, (de)activating a plugin or rotating the key drops the stored signatures. The Audit Endpoint then lists a document as unsigned (L2) until it is rendered again, instead of publishing a signature that no longer matches.
-- The signature is cached with a digest of the rendering (`render_digest`). A request whose HTML and record match the digest reuses the stored signature and does not parse again. Content that differs per request inside the content root (nonces, greetings) must carry `data-cps-ignore`, otherwise every request signs again.
+- The signature is cached with a digest of what it covers (`render_digest`): the canonical text, the unsigned record and the key id. Each request extracts the canonical text (well below a millisecond on the demo pages) and reuses the stored signature when the digest matches. Markup outside the content root may differ per request (nonces in scripts, cache busters) without a new signature; text that differs per request inside the content root (greetings) must carry `data-cps-ignore`, otherwise every request signs again.
 - Only anonymous requests are signed. The admin bar is per-user markup. A logged-out commenter is not anonymous here: WordPress shows them their own comments awaiting moderation (comment author cookie, or `?unapproved` with a moderation hash), so `Renderer::isPersonalised` leaves such requests unsigned.
 
 ### Provenance data lives in its own tables

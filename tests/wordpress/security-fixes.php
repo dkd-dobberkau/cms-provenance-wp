@@ -194,6 +194,25 @@ $dropped = apply_filters('wpmu_drop_tables', [$wpdb->get_blog_prefix(5) . 'posts
 $check('site deletion drops the documents table', in_array($wpdb->get_blog_prefix(5) . 'cps_documents', $dropped, true), implode(', ', $dropped));
 $check('site deletion drops the signatures table', in_array($wpdb->get_blog_prefix(5) . 'cps_signatures', $dropped, true), implode(', ', $dropped));
 
+// --- Plugin (de)activation and updates invalidate the stored signatures --------
+// The signature table is a cache; the test empties it, the next page view refills it.
+$repository = Plugin::instance()->repository();
+$signedAgain = static function () use ($repository): void {
+    $repository->saveSignature(999999, str_repeat('0', 64), 'sha256:' . str_repeat('0', 64), 'test', '{}');
+};
+foreach ([
+    'a plugin activated on this site' => static fn () => do_action('activated_plugin', 'x/x.php', false),
+    'a plugin activated network-wide' => static fn () => do_action('activated_plugin', 'x/x.php', true),
+    'a plugin deactivated network-wide' => static fn () => do_action('deactivated_plugin', 'x/x.php', true),
+    // Core's own callbacks on this hook need a real upgrader: call ours only.
+    'an update' => static fn () => has_action('upgrader_process_complete', [$repository, 'invalidateNetwork']) !== false && $repository->invalidateNetwork(),
+] as $event => $trigger) {
+    $signedAgain();
+    $trigger();
+    $check($event . ' invalidates the signatures', $repository->signature(999999) === null);
+}
+$repository->invalidate(999999);
+
 // --- wp cps check fails when the key lies inside the web root ------------------
 $result = static fn (string $status): array => ['status' => $status, 'label' => 'x', 'description' => 'x'];
 $check('check passes with a good key', Cli::fails(['signing key' => $result(Health::GOOD)]) === false);

@@ -41,6 +41,12 @@ final class WellKnown
         if (is_multisite() && self::siteIsBlocked(get_site())) {
             return;
         }
+        // It also runs before plugins that require a login for the whole site
+        // (they usually hook template_redirect). Such a plugin, or the site,
+        // returns false here, as it does for the REST API.
+        if (!apply_filters('cms_provenance_endpoint_enabled', true)) {
+            return;
+        }
 
         $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
         if (!in_array($method, ['GET', 'HEAD'], true)) {

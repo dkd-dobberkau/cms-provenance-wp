@@ -116,6 +116,29 @@ final class DocumentRepository
     }
 
     /**
+     * Every site of the network, for changes that reach all of them: a plugin
+     * (de)activated network-wide, an update. A site created before the plugin
+     * knew about it has no table yet; that is not an error.
+     */
+    public function invalidateNetwork(): void
+    {
+        if (!is_multisite()) {
+            $this->invalidateAll();
+
+            return;
+        }
+        global $wpdb;
+        $suppressed = $wpdb->suppress_errors(true);
+        try {
+            foreach (get_sites(['fields' => 'ids', 'number' => 0]) as $siteId) {
+                $wpdb->query('TRUNCATE TABLE ' . $wpdb->get_blog_prefix((int) $siteId) . 'cps_signatures');
+            }
+        } finally {
+            $wpdb->suppress_errors($suppressed);
+        }
+    }
+
+    /**
      * Published, public documents with their latest signed record, if any.
      *
      * @param list<string> $postTypes

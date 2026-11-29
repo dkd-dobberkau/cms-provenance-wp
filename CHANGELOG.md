@@ -13,6 +13,23 @@ All notable changes to this project are documented here. The format follows
   and publishes it with its SHA-256 as a GitHub release.
 - Filter `cms_provenance_should_sign`: return false to leave a rendering
   unsigned (for plugins whose output varies per visitor).
+- Filter `cms_provenance_endpoint_enabled`: return false to hand
+  `/.well-known/content-provenance` back to WordPress. The endpoint answers on
+  `init`, before plugins that require a login for the whole site; such a site
+  turns it off here, as it does for the REST API.
+- Plugin header `Update URI: false`: WordPress no longer offers an unrelated
+  wordpress.org plugin with the same slug as an update.
+
+### Changed
+
+- The stored render digest covers the canonical text instead of the raw HTML.
+  Markup that changes per request outside the content root (a nonce in a
+  script, a cache buster) no longer makes every request sign the page again.
+  Existing signatures are renewed once, on the next view of each page.
+- Network-wide plugin (de)activation and updates invalidate the stored
+  signatures of every site of a network, not only the current one.
+- Uninstall clears the object cache of the post and user meta it deletes.
+- `ci/router.php` compares the `.php` extension case-insensitively.
 
 ### Security
 
@@ -28,6 +45,13 @@ All notable changes to this project are documented here. The format follows
   fact URIs (`javascript:`, `vbscript:`, `data:`, `file:` are refused).
 - Sources are validated again when the record is built, so rows stored before
   the meta's `sanitize_callback` are not signed unchecked.
+- Key store: a private key file that its group can access is refused (only
+  access by others was refused before); run `chmod 600` on such a file.
+  Generating and rotating hold a lock on the key directory, so concurrent
+  activations create one key. Key files are listed without `glob`, which read
+  `[` and `]` in the directory name as a pattern and lost the key just
+  generated. Key files named `<keyId>.json` by versions before 0.1.0 are
+  renamed with a random suffix when read.
 - CI and release: GitHub Actions and the Trivy image are pinned by digest, the
   Composer installer is checked against its published SHA-384, the release
   job never replaces the assets of an existing release, the Trivy job keeps

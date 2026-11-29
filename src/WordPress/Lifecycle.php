@@ -19,9 +19,20 @@ final class Lifecycle
         add_action('save_post', [$this, 'onSave'], 20, 2);
 
         // Anything that changes the rendered text of many pages at once.
-        foreach (['switch_theme', 'activated_plugin', 'deactivated_plugin', 'upgrader_process_complete', 'customize_save_after'] as $hook) {
+        foreach (['switch_theme', 'customize_save_after'] as $hook) {
             add_action($hook, [$this->plugin->repository(), 'invalidateAll']);
         }
+        add_action('activated_plugin', [$this, 'onPluginToggled'], 10, 2);
+        add_action('deactivated_plugin', [$this, 'onPluginToggled'], 10, 2);
+        // Updated code runs on every site that uses it.
+        add_action('upgrader_process_complete', [$this->plugin->repository(), 'invalidateNetwork']);
+    }
+
+    /** A plugin switched on or off for the whole network changes every site's pages. */
+    public function onPluginToggled(string $pluginFile, bool $networkWide = false): void
+    {
+        $repository = $this->plugin->repository();
+        $networkWide ? $repository->invalidateNetwork() : $repository->invalidateAll();
     }
 
     /** First publication creates the record: identifier and first publication time are fixed from here on. */
