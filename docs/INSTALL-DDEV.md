@@ -80,7 +80,7 @@ ddev restart
 ddev wp config set CMS_PROVENANCE_KEY_DIR /var/lib/cps-keys
 ```
 
-The key then lives only in the volume `ddev-<project>_cps-keys`. Back it up (see "Back up the key").
+The key then lives only in the volume `ddev-<project>_cps-keys`. The volume survives `ddev restart` and `ddev stop`, but **`ddev delete` removes it, and the private key with it**. Back the key up before you delete the project (see "Back up the key").
 
 ## 3. nginx rule for the audit endpoint
 
