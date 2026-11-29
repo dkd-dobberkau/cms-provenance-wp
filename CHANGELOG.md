@@ -36,6 +36,12 @@ All notable changes to this project are documented here. The format follows
 - Health checks (Site Health, admin notice, `wp cps check`): no active key,
   a key that cannot be used (unreadable, readable by others, damaged), keys
   inside the web root, unreachable audit endpoint.
+- `uninstall.php`: deleting the plugin removes the signature cache, the
+  plugin's options and the stored fact problems. Provenance records, facts,
+  sources and author identities stay, so a reinstall keeps every document's
+  identifier and first publication time. Set
+  `CMS_PROVENANCE_DELETE_RECORDS_ON_UNINSTALL` to remove them too. The key
+  directory is never touched.
 
 ### Security
 

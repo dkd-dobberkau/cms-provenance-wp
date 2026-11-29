@@ -49,6 +49,16 @@ location ^~ /.well-known/content-provenance { try_files $uri /index.php?$args; }
 
 PHP's built-in server answers 404 for this path, because it treats the dot in `.well-known` as a file extension. Start it with the router in `ci/router.php`: `php -S 127.0.0.1:8080 -t wordpress ci/router.php`.
 
+## Uninstall
+
+Deleting the plugin in wp-admin removes what can be rebuilt: the signature cache, the plugin's options and the stored fact problems. The provenance records (`cps_documents`), facts, sources and author identities stay. A document's identifier and first publication time must not change, and after a reinstall every post keeps them. To remove everything the plugin stored, add this to `wp-config.php` before deleting the plugin:
+
+```php
+define('CMS_PROVENANCE_DELETE_RECORDS_ON_UNINSTALL', true);
+```
+
+The key directory is never deleted: it verifies the signatures already published. On a network, deleting a site drops that site's provenance tables.
+
 ## Check a site
 
 With the [conformance repository](https://github.com/dkd-dobberkau/content-provenance-conformance):
