@@ -145,8 +145,13 @@ final class Fact
         return explode('#', $url, 2)[0];
     }
 
+    /**
+     * An absolute URI (Section 3.3), but not one whose scheme runs code or reads
+     * local files where a consumer of the signed record renders it as a link.
+     */
     private static function isAbsoluteUri(string $value): bool
     {
-        return preg_match('/^[a-z][a-z0-9+.-]*:\S+$/i', $value) === 1;
+        return preg_match('/^[a-z][a-z0-9+.-]*:\S+$/i', $value) === 1
+            && preg_match('/^(?:javascript|vbscript|data|file):/i', $value) !== 1;
     }
 }

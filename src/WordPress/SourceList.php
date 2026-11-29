@@ -24,9 +24,11 @@ final class SourceList
             if (!is_array($row)) {
                 continue;
             }
-            $url = esc_url_raw(trim((string) ($row['url'] ?? '')), ['http', 'https']);
-            $name = sanitize_text_field((string) ($row['name'] ?? ''));
-            $date = trim((string) ($row['accessDate'] ?? ''));
+            // Rows can come from any writer of the meta (XML-RPC, importers): no casts of non-scalars.
+            $field = static fn (string $key): string => is_scalar($row[$key] ?? null) ? (string) $row[$key] : '';
+            $url = esc_url_raw(trim($field('url')), ['http', 'https']);
+            $name = sanitize_text_field($field('name'));
+            $date = trim($field('accessDate'));
             if ($url === '' || $name === '' || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
                 continue;
             }

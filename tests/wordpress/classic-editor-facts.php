@@ -10,6 +10,12 @@
  * Exits with 1 if a check fails. No strict_types: wp eval-file evaluates the file. Creates a draft and deletes it again.
  */
 
+// Test code ships inside the plugin directory: never run it over HTTP.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 use CmsProvenance\WordPress\WordPress\Editor;
 use CmsProvenance\WordPress\WordPress\Plugin;
 

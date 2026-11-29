@@ -60,6 +60,18 @@ All notable changes to this project are documented here. The format follows
 - Multisite: the audit endpoint no longer answers for an archived, spam,
   deleted or inactive site. It runs on `init`, before WordPress refuses such a
   site, and kept serving its listing, keys and facts.
+- Hardening from the same review:
+  - Facts and sources are cleaned on every write of their meta
+    (`sanitize_callback`), not only by the editors. XML-RPC `custom_fields`
+    stored raw values, and an object value broke the classic edit screen.
+  - Fact URIs (subject, object, evidence) with the schemes `javascript:`,
+    `vbscript:`, `data:` or `file:` are refused; they are signed and published,
+    and consumers may render them as links.
+  - Deleting a network site drops its provenance tables (`wpmu_drop_tables`).
+  - `tests/*.php` and `ci/router.php` answer 404 outside the CLI or the
+    built-in server; `ci/router.php` serves no hidden files (`.git`, `.keys`).
+  - `.gitattributes` keeps tests, CI, demo and DDEV files out of release
+    archives.
 
 ### Fixed
 

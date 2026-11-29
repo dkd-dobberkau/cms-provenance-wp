@@ -27,6 +27,12 @@ use CmsProvenance\WordPress\Signing\KeyStore;
 use CmsProvenance\WordPress\Signing\PageSigner;
 use CmsProvenance\WordPress\Signing\RecordSigner;
 
+// Test code ships inside the plugin directory: never run it over HTTP.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 $root = dirname(__DIR__);
 if (is_file($root . '/vendor/autoload.php')) {
     require $root . '/vendor/autoload.php';
@@ -237,6 +243,27 @@ $check(
 );
 $reparsed = FactText::parse(FactText::format($parsed['facts']));
 $check('fact text: format and parse round trip', $reparsed['problems'] === [] && FactText::format($reparsed['facts']) === FactText::format($parsed['facts']));
+
+// URIs in a Fact are signed and published; consumers of the record may render
+// them as links. Schemes that run code in a browser are refused, others pass.
+$withUri = static fn (string $field, string $uri): array => [$field => $uri] + ['id' => 'u', 'text' => 'w', 'subject' => 'https://e.org/s', 'predicate' => 'name', 'object' => 'v'];
+$refusedUri = static function (array $data): bool {
+    try {
+        Fact::fromArray($data);
+    } catch (InvalidFact) {
+        return true;
+    }
+
+    return false;
+};
+foreach (['javascript:alert(1)', 'JavaScript:alert(1)', 'vbscript:msgbox', 'data:text/html,x', 'file:///etc/passwd'] as $uri) {
+    $check("fact subject $uri is refused", $refusedUri($withUri('subject', $uri)));
+    $check("fact evidence $uri is refused", $refusedUri($withUri('evidence', $uri)));
+    $check("fact object URI $uri is refused", $refusedUri(['id' => 'u', 'text' => 'w', 'subject' => 'https://e.org/s', 'predicate' => 'name', 'object' => ['@id' => $uri]]));
+}
+foreach (['https://e.org/x', 'urn:isbn:9780000000000', 'did:example:123', 'mailto:a@e.org'] as $uri) {
+    $check("fact subject $uri is accepted", !$refusedUri($withUri('subject', $uri)));
+}
 
 // --- Record completeness (Section 3.1; an incomplete Record claims at most L1) ---
 $complete = json_decode('{"@context":["https://schema.org","https://cms-provenance.org/ns/v1"],"@type":"WebPage","@id":"urn:uuid:00000000-0000-4000-8000-000000000003","generator":"test","datePublished":"2026-11-27T10:00:00Z","lastSubstantiveRevision":"2026-11-27T10:00:00Z","author":[{"@type":"Person","@id":"urn:uuid:00000000-0000-4000-8000-000000000004"}]}');

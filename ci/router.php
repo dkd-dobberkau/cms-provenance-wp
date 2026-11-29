@@ -8,8 +8,23 @@
  * served directly; everything else goes to WordPress.
  */
 
+// Only for PHP's built-in server; never run it through another web server.
+if (PHP_SAPI !== 'cli-server') {
+    http_response_code(404);
+    exit;
+}
+
 $wordpress = dirname(__DIR__) . '/wordpress';
 $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+
+// The plugin directory is a link to the repository, which holds .git and the
+// development keys in .keys: no hidden file is served. /.well-known/ is no file
+// and goes to WordPress below.
+if (preg_match('#/\.(?!well-known/)#', rawurldecode($path)) === 1) {
+    http_response_code(404);
+
+    return true;
+}
 
 if ($path !== '/' && !str_ends_with($path, '.php') && is_file($wordpress . $path)) {
     return false;

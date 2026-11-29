@@ -82,7 +82,7 @@ final class FactRepository
             update_post_meta($postId, self::TEXT_META, wp_slash($unparsedText));
         }
 
-        $clean = array_values(array_map([self::class, 'clean'], array_filter($entered, 'is_array')));
+        $clean = self::sanitize($entered);
         $owned = [];
         foreach ($clean as $position => $data) {
             try {
@@ -123,23 +123,34 @@ final class FactRepository
     }
 
     /**
+     * The shape of the Facts meta, valid Facts or not: a list of entries, each
+     * cleaned. Also the meta's sanitize_callback, so writers other than the
+     * editors (XML-RPC, importers) store the same shape.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function sanitize(mixed $entered): array
+    {
+        return is_array($entered) ? array_values(array_map([self::class, 'clean'], array_filter($entered, 'is_array'))) : [];
+    }
+
+    /**
      * Strings trimmed and stripped of tags; an object stays a literal or {"@id": URI}.
      *
-     * @param array<string, mixed> $data
+     * @param array<mixed> $data
      * @return array<string, mixed>
      */
     private static function clean(array $data): array
     {
+        $text = static fn (mixed $value): string => is_scalar($value) ? trim(wp_strip_all_tags((string) $value)) : '';
         $clean = [];
         foreach (['id', 'text', 'subject', 'predicate', 'evidence', 'confidence', 'validFrom', 'validUntil'] as $key) {
-            if (isset($data[$key]) && is_scalar($data[$key]) && trim((string) $data[$key]) !== '') {
-                $clean[$key] = trim(wp_strip_all_tags((string) $data[$key]));
+            if ($text($data[$key] ?? null) !== '') {
+                $clean[$key] = $text($data[$key]);
             }
         }
         $object = $data['object'] ?? '';
-        $clean['object'] = is_array($object)
-            ? ['@id' => trim(wp_strip_all_tags((string) ($object['@id'] ?? '')))]
-            : trim(wp_strip_all_tags((string) $object));
+        $clean['object'] = is_array($object) ? ['@id' => $text($object['@id'] ?? null)] : $text($object);
 
         return $clean;
     }

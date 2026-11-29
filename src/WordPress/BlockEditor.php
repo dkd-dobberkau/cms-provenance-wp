@@ -44,6 +44,8 @@ final class BlockEditor
                 'type' => 'array',
                 'default' => [],
                 'auth_callback' => $auth,
+                // For every writer, not only the editors: XML-RPC custom_fields store raw values.
+                'sanitize_callback' => [FactRepository::class, 'sanitize'],
                 'show_in_rest' => ['schema' => [
                     'type' => 'array',
                     'context' => ['edit'], // entered data, valid or not; the published part is in the record
@@ -69,6 +71,7 @@ final class BlockEditor
                 'type' => 'array',
                 'default' => [],
                 'auth_callback' => $auth,
+                'sanitize_callback' => static fn (mixed $rows): array => SourceList::fromRows(is_array($rows) ? $rows : []),
                 'show_in_rest' => ['schema' => [
                     'type' => 'array',
                     'context' => ['edit'], // entered data, valid or not; the published part is in the record

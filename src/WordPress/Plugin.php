@@ -40,6 +40,13 @@ final class Plugin
             Schema::install();
             restore_current_blog();
         }, 200);
+        // Core drops only its own tables of a deleted site; the provenance tables go with them.
+        add_filter('wpmu_drop_tables', static function (array $tables, int $siteId): array {
+            global $wpdb;
+            $prefix = $wpdb->get_blog_prefix($siteId);
+
+            return [...$tables, $prefix . 'cps_documents', $prefix . 'cps_signatures'];
+        }, 10, 2);
         add_action('init', static function () use ($pluginFile): void {
             load_plugin_textdomain('cms-provenance', false, dirname(plugin_basename($pluginFile)) . '/languages');
         }, 0);

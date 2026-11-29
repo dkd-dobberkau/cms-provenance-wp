@@ -10,6 +10,12 @@
  * Creates posts and a contributor and deletes them again.
  */
 
+// Test code ships inside the plugin directory: never run it over HTTP.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 use CmsProvenance\WordPress\WordPress\Cli;
 use CmsProvenance\WordPress\WordPress\Health;
 use CmsProvenance\WordPress\WordPress\Plugin;
@@ -107,6 +113,38 @@ $check('an archived site does not', WellKnown::siteIsBlocked($site(['archived' =
 $check('a site marked as spam does not', WellKnown::siteIsBlocked($site(['spam' => '1'])) === true);
 $check('a deleted site does not', WellKnown::siteIsBlocked($site(['deleted' => '1'])) === true);
 $check('a site not yet activated does not', WellKnown::siteIsBlocked($site(['deleted' => '2'])) === true);
+
+// --- Facts and sources are cleaned on every write, not only by the editors -------
+// XML-RPC custom_fields and other callers of update_post_meta() bypass the
+// editors' save handlers; a sanitize_callback catches all of them.
+$metaPostId = wp_insert_post(['post_title' => 'CPS meta test', 'post_content' => '<p>x</p>', 'post_status' => 'draft']);
+try {
+    update_post_meta($metaPostId, '_cps_sources', [
+        ['url' => 'javascript:alert(1)', 'name' => 'Bad', 'accessDate' => '2026-01-01'],
+        ['url' => 'https://example.org/', 'name' => '<b>Good</b>', 'accessDate' => '2026-01-01'],
+        ['url' => new stdClass(), 'name' => 'Object', 'accessDate' => '2026-01-01'],
+        'not a row',
+    ]);
+    $stored = get_post_meta($metaPostId, '_cps_sources', true);
+    $check('only valid sources are stored', $stored === [['url' => 'https://example.org/', 'name' => 'Good', 'accessDate' => '2026-01-01']], var_export($stored, true));
+
+    update_post_meta($metaPostId, '_cps_facts', [
+        ['id' => 'a', 'text' => '<b>Paris</b>', 'subject' => 'https://e.org/s', 'predicate' => 'name', 'object' => 'v', 'extra' => 'x'],
+        ['id' => new stdClass(), 'text' => 'x', 'object' => ['@id' => new stdClass()]],
+        'not a fact',
+    ]);
+    $stored = get_post_meta($metaPostId, '_cps_facts', true);
+    $check('facts are stored cleaned, as entered', is_array($stored) && count($stored) === 2 && ($stored[0]['text'] ?? '') === 'Paris' && !isset($stored[0]['extra']), var_export($stored, true));
+    $check('object members in a fact are dropped, not stored', is_array($stored) && !isset($stored[1]['id']) && ($stored[1]['object'] ?? null) === ['@id' => ''], var_export($stored, true));
+} finally {
+    wp_delete_post($metaPostId, true);
+}
+
+// --- Deleting a network site drops its provenance tables -----------------------
+global $wpdb;
+$dropped = apply_filters('wpmu_drop_tables', [$wpdb->get_blog_prefix(5) . 'posts'], 5);
+$check('site deletion drops the documents table', in_array($wpdb->get_blog_prefix(5) . 'cps_documents', $dropped, true), implode(', ', $dropped));
+$check('site deletion drops the signatures table', in_array($wpdb->get_blog_prefix(5) . 'cps_signatures', $dropped, true), implode(', ', $dropped));
 
 // --- wp cps check fails when the key lies inside the web root ------------------
 $result = static fn (string $status): array => ['status' => $status, 'label' => 'x', 'description' => 'x'];

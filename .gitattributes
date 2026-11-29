@@ -1,0 +1,13 @@
+# Development files stay out of release archives (git archive, GitHub/GitLab
+# downloads). Test scripts and the dev router are guarded against web requests,
+# but they do not belong in the plugin directory of a site.
+/tests export-ignore
+/ci export-ignore
+/demo export-ignore
+/.ddev export-ignore
+/.github export-ignore
+/.gitlab-ci.yml export-ignore
+/renovate.json export-ignore
+/.gitmodules export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
