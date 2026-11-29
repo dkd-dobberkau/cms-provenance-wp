@@ -103,7 +103,7 @@ msgstr "ORCID oder Profil-URL, wird als Autoren-URI veröffentlicht. Ohne Angabe
 msgid "Fact %1$d: %2$s"
 msgstr "Fakt %1$d: %2$s"
 
-#: src/WordPress/FactRepository.php:107
+#: src/WordPress/FactRepository.php:205
 #, php-format
 msgid "Fact %1$d: %2$s is already used elsewhere on the site; fact ids must be unique across the site."
 msgstr "Fakt %1$d: %2$s wird schon an anderer Stelle der Website verwendet; Fakt-IDs müssen auf der ganzen Website eindeutig sein."
@@ -113,7 +113,7 @@ msgstr "Fakt %1$d: %2$s wird schon an anderer Stelle der Website verwendet; Fakt
 msgid "Fact %1$d: the id %2$s is used twice on this page."
 msgstr "Fakt %1$d: Die ID %2$s kommt auf dieser Seite zweimal vor."
 
-#: src/WordPress/FactRepository.php:106
+#: src/WordPress/FactRepository.php:204
 #, php-format
 msgid "Fact %1$d: %2$s is already used by \"%3$s\" (ID %4$d); fact ids must be unique across the site."
 msgstr "Fakt %1$d: %2$s wird schon von „%3$s“ (ID %4$d) verwendet; Fakt-IDs müssen auf der ganzen Website eindeutig sein."

@@ -36,6 +36,11 @@ final class WellKnown
         if (preg_match(self::PATH, $path, $match) !== 1) {
             return;
         }
+        // This runs on init, before WordPress refuses a blocked network site
+        // (ms_site_check). Leave such a request to WordPress.
+        if (is_multisite() && self::siteIsBlocked(get_site())) {
+            return;
+        }
 
         $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
         if (!in_array($method, ['GET', 'HEAD'], true)) {
@@ -52,6 +57,15 @@ final class WellKnown
             $section === 'facts' && $id !== '' => $this->fact($id),
             default => $this->respond(404, ['error' => 'Not found']), // no listing of facts is defined (Section 3.4)
         };
+    }
+
+    /** Archived, marked as spam, deleted (1) or not yet activated (2), as ms_site_check() refuses it. */
+    public static function siteIsBlocked(?\WP_Site $site): bool
+    {
+        return $site === null
+            || (string) $site->archived !== '0'
+            || (string) $site->spam !== '0'
+            || (string) $site->deleted !== '0';
     }
 
     private function listing(): void

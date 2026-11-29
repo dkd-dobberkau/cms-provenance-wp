@@ -100,11 +100,9 @@ final class FactRepository
             }
             $owner = $this->postIdFor($fact->id, $postId);
             if ($owner !== null) {
-                // Name the other post only to a user who may read it: the lookup covers
-                // private and unpublished posts, and ids are easy to guess.
-                $problems[] = current_user_can('read_post', $owner)
-                    ? sprintf(__('Fact %1$d: %2$s is already used by "%3$s" (ID %4$d); fact ids must be unique across the site.', 'cms-provenance'), $position + 1, $fact->id, get_the_title($owner), $owner)
-                    : sprintf(__('Fact %1$d: %2$s is already used elsewhere on the site; fact ids must be unique across the site.', 'cms-provenance'), $position + 1, $fact->id);
+                // Stored as data, not text: the message names the other post, and whether
+                // it may do so depends on who reads it later (see problemText()).
+                $problems[] = ['taken' => $fact->id, 'position' => $position + 1, 'owner' => $owner];
                 continue;
             }
             $owned[$fact->id] = true;
@@ -121,7 +119,7 @@ final class FactRepository
         }
         $this->saveProblems($postId, $problems);
 
-        return $problems;
+        return $this->problems($postId);
     }
 
     /**
@@ -160,7 +158,7 @@ final class FactRepository
         return $postId === null ? null : (int) $postId;
     }
 
-    /** @param list<string> $problems */
+    /** @param list<string|array{taken: string, position: int, owner: int}> $problems */
     public function saveProblems(int $postId, array $problems): void
     {
         if ($problems === []) {
@@ -170,7 +168,6 @@ final class FactRepository
         }
     }
 
-    /** @return list<string> */
     /** The text form as entered in the classic editor, while lines of it do not parse; null otherwise. */
     public function unparsedText(int $postId): ?string
     {
@@ -179,10 +176,32 @@ final class FactRepository
         return is_string($stored) && $stored !== '' ? $stored : null;
     }
 
+    /**
+     * The stored problems as text for the current user.
+     *
+     * @return list<string>
+     */
     public function problems(int $postId): array
     {
         $stored = get_post_meta($postId, self::PROBLEMS_META, true);
 
-        return is_array($stored) ? array_values(array_map('strval', $stored)) : [];
+        return is_array($stored) ? array_values(array_map([$this, 'problemText'], $stored)) : [];
+    }
+
+    /**
+     * A taken id names the post that holds it only to a user who may read that
+     * post: the lookup covers private and unpublished posts, ids are easy to
+     * guess, and the problems are shown to everyone who edits this post.
+     */
+    private function problemText(mixed $problem): string
+    {
+        if (!is_array($problem) || !isset($problem['taken'], $problem['position'], $problem['owner'])) {
+            return is_scalar($problem) ? (string) $problem : '';
+        }
+        $owner = (int) $problem['owner'];
+
+        return current_user_can('read_post', $owner)
+            ? sprintf(__('Fact %1$d: %2$s is already used by "%3$s" (ID %4$d); fact ids must be unique across the site.', 'cms-provenance'), (int) $problem['position'], (string) $problem['taken'], get_the_title($owner), $owner)
+            : sprintf(__('Fact %1$d: %2$s is already used elsewhere on the site; fact ids must be unique across the site.', 'cms-provenance'), (int) $problem['position'], (string) $problem['taken']);
     }
 }

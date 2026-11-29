@@ -71,6 +71,16 @@ try {
     wp_set_current_user(1);
     $text = implode(' ', $repository->storeInput($draftId, $fact('cps-private-probe')));
     $check('an administrator still sees which post holds the id', str_contains($text, 'CPS secret plan') && str_contains($text, '(ID ' . $privateId . ')'), $text);
+
+    // The stored problems are shown later to whoever opens the post: an editor's
+    // save must not leave the title there for the contributor to read.
+    wp_set_current_user($contributorId);
+    $text = implode(' ', $repository->problems($draftId));
+    $check('after an administrator saved, the contributor is told the id is taken', str_contains($text, 'cps-private-probe'), $text);
+    $check('after an administrator saved, the contributor does not see the title', !str_contains($text, 'CPS secret plan') && !str_contains($text, '(ID ' . $privateId . ')'), $text);
+    wp_set_current_user(1);
+    $text = implode(' ', $repository->problems($draftId));
+    $check('an administrator reading the stored problems sees the title', str_contains($text, 'CPS secret plan'), $text);
 } finally {
     wp_set_current_user(1);
     wp_delete_post($privateId, true);
@@ -82,6 +92,21 @@ try {
         wp_delete_user($contributorId);
     }
 }
+
+// --- The Audit Endpoint stays closed for a blocked network site ----------------
+// It answers on init, before WordPress refuses archived, spam, deleted and
+// inactive sites (ms_site_check runs after init), so it checks the status itself.
+use CmsProvenance\WordPress\WordPress\WellKnown;
+
+if (!class_exists('WP_Site')) {
+    require_once ABSPATH . WPINC . '/class-wp-site.php';
+}
+$site = static fn (array $status): WP_Site => new WP_Site((object) ($status + ['blog_id' => 9, 'archived' => '0', 'spam' => '0', 'deleted' => '0']));
+$check('an active site serves the endpoint', WellKnown::siteIsBlocked($site([])) === false);
+$check('an archived site does not', WellKnown::siteIsBlocked($site(['archived' => '1'])) === true);
+$check('a site marked as spam does not', WellKnown::siteIsBlocked($site(['spam' => '1'])) === true);
+$check('a deleted site does not', WellKnown::siteIsBlocked($site(['deleted' => '1'])) === true);
+$check('a site not yet activated does not', WellKnown::siteIsBlocked($site(['deleted' => '2'])) === true);
 
 // --- wp cps check fails when the key lies inside the web root ------------------
 $result = static fn (string $status): array => ['status' => $status, 'label' => 'x', 'description' => 'x'];

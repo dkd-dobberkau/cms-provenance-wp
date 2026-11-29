@@ -54,7 +54,12 @@ All notable changes to this project are documented here. The format follows
   root, as the README says.
 - The duplicate fact id message names the other post only to users who may
   read it; it disclosed titles and IDs of private posts and unpublished pages
-  to contributors and authors.
+  to contributors and authors. The check runs when the message is shown, not
+  when it is stored, because an editor's save stored it for the contributor to
+  read. Messages stored by earlier versions stay until the post is saved again.
+- Multisite: the audit endpoint no longer answers for an archived, spam,
+  deleted or inactive site. It runs on `init`, before WordPress refuses such a
+  site, and kept serving its listing, keys and facts.
 
 ### Fixed
 
