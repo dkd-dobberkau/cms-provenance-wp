@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `wp cps keys generate` and `rotate` end with the reason (`Error: An active
+  key exists…`, `Error: Cannot create key directory…`) and exit code 1
+  instead of a fatal error. `rotate` invalidates the signatures of every site
+  of a network, which all sign with the shared key.
 - Release workflow: the publish job read the release text with
   `--notes-from-tag`, which needs the tag in a checkout the job does not have.
   It failed for v0.2.0, whose release was then created by hand from the ZIP

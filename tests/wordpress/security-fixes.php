@@ -213,6 +213,14 @@ foreach ([
 }
 $repository->invalidate(999999);
 
+// --- wp cps keys: a refused key operation is a CLI error, not a fatal error -----
+// The site has an active key, so generate is refused. Run in its own process:
+// WP_CLI::error() ends the process it runs in.
+$generate = WP_CLI::runcommand('cps keys generate', ['return' => 'all', 'launch' => true, 'exit_error' => false]);
+$check('generate with an active key exits with 1', $generate->return_code === 1, (string) $generate->return_code);
+$check('generate with an active key names the reason', str_contains($generate->stderr, 'Error: An active key exists'), $generate->stderr);
+$check('generate with an active key is no fatal error', !str_contains($generate->stderr . $generate->stdout, 'Fatal error') && !str_contains($generate->stderr . $generate->stdout, 'critical error'), $generate->stderr);
+
 // --- wp cps check fails when the key lies inside the web root ------------------
 $result = static fn (string $status): array => ['status' => $status, 'label' => 'x', 'description' => 'x'];
 $check('check passes with a good key', Cli::fails(['signing key' => $result(Health::GOOD)]) === false);

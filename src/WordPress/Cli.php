@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CmsProvenance\WordPress\WordPress;
 
+use CmsProvenance\WordPress\Signing\SigningKey;
+
 /**
  * WP-CLI commands: wp cps check|keys|backfill|sign-all.
  */
@@ -95,12 +97,13 @@ final class Cli
         $store = $this->plugin->keyStore();
         switch ($args[0] ?? '') {
             case 'generate':
-                $key = $store->generate();
+                $key = self::keyOperation(static fn () => $store->generate());
                 \WP_CLI::success('Created key ' . $key->keyId . ' in ' . $store->directory() . '. Back this directory up.');
                 break;
             case 'rotate':
-                $key = $store->rotate();
-                $this->plugin->repository()->invalidateAll();
+                $key = self::keyOperation(static fn () => $store->rotate());
+                // All sites of a network sign with this key.
+                $this->plugin->repository()->invalidateNetwork();
                 \WP_CLI::success('Retired the previous key and created ' . $key->keyId . '. Run "wp cps sign-all" to sign pages with it.');
                 break;
             case 'list':
@@ -217,6 +220,21 @@ final class Cli
         \WP_CLI::success("$signed of $total documents signed.");
         if ($failed > 0) {
             \WP_CLI::halt(1);
+        }
+    }
+
+    /**
+     * A refused key operation (an active key exists, the directory is not
+     * writable) ends the command with its reason instead of a fatal error.
+     *
+     * @param callable(): SigningKey $operation
+     */
+    private static function keyOperation(callable $operation): SigningKey
+    {
+        try {
+            return $operation();
+        } catch (\RuntimeException $exception) {
+            \WP_CLI::error($exception->getMessage());
         }
     }
 }

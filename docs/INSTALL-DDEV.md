@@ -170,7 +170,8 @@ The tables, the records and the key stay. Pages are signed again when they are n
 | --- | --- | --- |
 | `audit endpoint critical … HTTP 403` | The nginx rule is missing or DDEV was not restarted | Step 3, then `ddev restart` |
 | `signing key critical … No active signing key` after a restart | DDEV rewrote `wp-config.php`, or the key directory is empty | Remove `#ddev-generated` (step 2), set the constant again, restore the key from the backup |
-| `wp cps keys generate` stops with "critical error" | The key directory is not writable (variant B without the hook), or an active key exists already | Add the `post-start` hook; with a key in place, use `rotate`. The command does not print the reason yet; `ddev wp cps keys generate --debug` shows it |
+| `wp cps keys generate` stops with "Cannot create key directory" or "Cannot lock key directory" | The key directory is not writable (variant B without the hook) | Add the `post-start` hook of step 2, then `ddev restart` |
+| `wp cps keys generate` stops with "An active key exists" | The site has a key already | Keep it, or replace it with `ddev wp cps keys rotate` (0.2.0 showed a "critical error" here) |
 | `check` says the key lies inside the web root | `CMS_PROVENANCE_KEY_DIR` is below the docroot, or not set (fallback `wp-content/cps-keys`) | Variant A or B of step 2 |
 | Pages stay unsigned for logged-in users | By design: only anonymous renderings are signed | Check in a private window or with `curl` |
 | Changes do not show up on macOS | Mutagen has not synced yet | `ddev mutagen sync` |
