@@ -11,6 +11,12 @@
       "automerge": true
     },
     {
+      "description": "Runtime dependencies ship in the release ZIP (vendor/); review every update.",
+      "matchManagers": ["composer"],
+      "matchDepTypes": ["require"],
+      "automerge": false
+    },
+    {
       "description": "The conformance suite defines what passes; review every update.",
       "matchManagers": ["git-submodules"],
       "automerge": false

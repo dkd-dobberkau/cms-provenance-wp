@@ -17,7 +17,17 @@ rm -rf /var/lib/apt/lists/*
 docker-php-ext-install -j"$(nproc)" intl zip >/dev/null
 [ "$WITH_SITE" = 1 ] && docker-php-ext-install -j"$(nproc)" mysqli >/dev/null
 
-curl -sSfL https://getcomposer.org/installer | php -- --quiet --install-dir=/usr/local/bin --filename=composer
+# The installer is checked against its published SHA-384 before it runs
+# (https://getcomposer.org/doc/faqs/how-to-install-composer-programmatically.md).
+curl -sSfLo /tmp/composer-setup.php https://getcomposer.org/installer
+expected="$(curl -sSfL https://composer.github.io/installer.sig)"
+actual="$(php -r "echo hash_file('sha384', '/tmp/composer-setup.php');")"
+if [ "$expected" != "$actual" ]; then
+    echo "Composer installer checksum mismatch" >&2
+    exit 1
+fi
+php /tmp/composer-setup.php --quiet --install-dir=/usr/local/bin --filename=composer
+rm -f /tmp/composer-setup.php
 
 if [ "$WITH_SITE" = 1 ]; then
     curl -sSfLo /usr/local/bin/wp https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar

@@ -28,6 +28,11 @@ All notable changes to this project are documented here. The format follows
   fact URIs (`javascript:`, `vbscript:`, `data:`, `file:` are refused).
 - Sources are validated again when the record is built, so rows stored before
   the meta's `sanitize_callback` are not signed unchecked.
+- CI and release: GitHub Actions and the Trivy image are pinned by digest, the
+  Composer installer is checked against its published SHA-384, the release
+  job never replaces the assets of an existing release, the Trivy job keeps
+  the token out of the mounted checkout, and Renovate no longer merges updates
+  of runtime dependencies (they ship in the release ZIP) automatically.
 
 ## [0.1.0] - 2026-11-29
 

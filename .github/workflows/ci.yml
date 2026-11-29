@@ -36,7 +36,7 @@ jobs:
       # without the tests/conformance submodule.
       - name: git for the checkout
         run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive
       - run: ci/prepare-php-image.sh
@@ -70,14 +70,14 @@ jobs:
     steps:
       - name: git for the checkout
         run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive
       - run: ci/prepare-php-image.sh --with-site
       - run: ci/conformance.sh
       - name: PHP server log
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: php-server-log-${{ matrix.php }}
           path: php-server.log
@@ -89,11 +89,13 @@ jobs:
     name: Trivy scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive
+          # The checkout is mounted into the Trivy container; keep the token out of .git/config.
+          persist-credentials: false
       - name: trivy fs
         run: >
-          docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:0.69.3
+          docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c
           fs --scanners vuln,secret --severity CRITICAL,HIGH --exit-code 1
           --skip-dirs wordpress --skip-dirs vendor .
