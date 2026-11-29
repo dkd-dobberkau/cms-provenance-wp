@@ -3,7 +3,7 @@
  * Plugin Name:       CMS Provenance
  * Plugin URI:        https://cms-provenance.org
  * Description:       Verifiable provenance for WordPress content: provenance records, Ed25519 signatures and a well-known audit endpoint, following the Content Provenance Specification (draft 0.4).
- * Version:           0.2.0
+ * Version:           0.2.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * License:           GPL-2.0-or-later
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CMS_PROVENANCE_VERSION', '0.2.0');
+define('CMS_PROVENANCE_VERSION', '0.2.1');
 define('CMS_PROVENANCE_FILE', __FILE__);
 
 if (!is_file(__DIR__ . '/vendor/autoload.php')) {
