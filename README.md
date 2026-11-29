@@ -119,6 +119,8 @@ git tag -a v1.2.3 -F release-notes.md && git push origin v1.2.3
 | `cms_provenance_record_type` | schema.org type of the record |
 | `cms_provenance_expose_author_name` | Return `false` to publish the author URI without a name |
 | `cms_provenance_page_size` | Entries per page of the audit listing, default 100 |
+| `cms_provenance_should_sign` | Return `false` to leave the current rendering unsigned, for output that varies per visitor |
+| `cms_provenance_endpoint_enabled` | Return `false` to hand `/.well-known/content-provenance` back to WordPress (usually a 404). The endpoint answers on `init`, before plugins that require a login for the whole site run: such a site must turn it off here, as it does for the REST API |
 
 ## Facts
 
