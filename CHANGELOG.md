@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- CI: `actions/upload-artifact` v7.0.2 and `actions/download-artifact` v8.0.2
+  (Node.js 24; v4 ran on the deprecated Node.js 20). A pull request that
+  changes the release workflow now runs its build and hands the ZIP through
+  upload and download, without publishing.
+
 ## [0.2.1] - 2026-11-29
 
 ### Fixed
