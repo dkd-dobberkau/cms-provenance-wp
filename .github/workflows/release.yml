@@ -1,0 +1,69 @@
+# Release: a pushed tag v<version> builds the plugin ZIP with ci/build-zip.sh,
+# runs the unit tests against it, and publishes a GitHub release with the ZIP
+# and its checksum. The release text is the annotated tag's message.
+#
+#   git tag -a v1.2.3 -F notes.md && git push origin v1.2.3
+#
+# The tag must match the Version header of cms-provenance.php.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  COMPOSER_ALLOW_SUPERUSER: "1"
+
+jobs:
+  build:
+    name: Build ZIP
+    runs-on: ubuntu-latest
+    container: php:8.1-cli
+    steps:
+      - name: git and zip
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git zip ca-certificates >/dev/null
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: ci/prepare-php-image.sh
+      - run: ci/build-zip.sh "$GITHUB_REF_NAME"
+      # The tests run against the built ZIP's vendor/, on the lowest supported PHP.
+      - name: Unit tests with the ZIP's dependencies
+        run: |
+          unzip -q dist/cms-provenance-*.zip -d /tmp/zip
+          rm -rf vendor && cp -R /tmp/zip/cms-provenance/vendor vendor
+          php tests/run.php
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-zip
+          path: dist/
+          retention-days: 7
+
+  publish:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin-zip
+          path: dist
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --verify-tag --notes-from-tag --title "${TAG#v}"
+          fi

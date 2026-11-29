@@ -99,6 +99,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the conformance checks to run before 
 
 `.github/workflows/ci.yml` (GitHub Actions) and `.gitlab-ci.yml` run the same jobs: the tests on PHP 8.1 to 8.4; a WordPress site with the demo content on PHP 8.1 and 8.4 (both parser paths), signed and checked by the four conformance checks (signatures, endpoint, levels, facts); and a Trivy scan of `composer.lock` and the checks' `uv.lock`. The steps live in `ci/` (`prepare-php-image.sh`, `conformance.sh`, `router.php`), so another CI only needs to call them. `renovate.json` configures dependency updates; updates of the conformance submodule are never merged automatically.
 
+### Release
+
+Set the version in the header of `cms-provenance.php` (and `CMS_PROVENANCE_VERSION`), date the CHANGELOG section, then push an annotated tag:
+
+```bash
+git tag -a v1.2.3 -F release-notes.md && git push origin v1.2.3
+```
+
+`.github/workflows/release.yml` builds the ZIP with `ci/build-zip.sh` (committed files plus `vendor/` without dev packages), runs the tests against it on PHP 8.1, and publishes a GitHub release with the ZIP and its SHA-256. The tag message becomes the release text, and a tag that does not match the version header fails the build. `ci/build-zip.sh v1.2.3` builds the same ZIP locally into `dist/`.
+
 `src/Canonicalization` and `src/Signing` are independent of WordPress and are checked byte for byte against the conformance vectors. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for decisions, what was verified, known limits and the roadmap.
 
 ## Hooks

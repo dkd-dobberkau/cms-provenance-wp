@@ -4,3 +4,4 @@ vendor/
 /.keys/
 .playwright-mcp/
 php-server.log
+/dist/

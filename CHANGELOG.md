@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Release workflow (`.github/workflows/release.yml`, `ci/build-zip.sh`): a
+  tag `v<version>` builds the plugin ZIP with `vendor/`, tests it on PHP 8.1
+  and publishes it with its SHA-256 as a GitHub release.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added
