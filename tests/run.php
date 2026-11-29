@@ -294,9 +294,33 @@ $check('key is found by id despite the file name', $store->find($first->keyId)?-
 $legacy = sys_get_temp_dir() . '/cps-test-legacy-' . bin2hex(random_bytes(4));
 $legacyKey = (new KeyStore($legacy))->generate();
 rename(glob($legacy . '/*.json')[0], $legacy . '/' . $legacyKey->keyId . '.json');
+file_put_contents($legacy . '/other.json', '{"keyId":"something-else"}');
 $check('a key file from before the change is still read', strlen((new KeyStore($legacy))->secretKey($legacyKey->keyId)) === SODIUM_CRYPTO_SIGN_SECRETKEYBYTES);
-array_map('unlink', glob($legacy . '/*.json') ?: []);
+$check('a key file from before the change is renamed on reading', !is_file($legacy . '/' . $legacyKey->keyId . '.json') && count(glob($legacy . '/' . $legacyKey->keyId . '-*.json') ?: []) === 1);
+$check('other JSON in the key directory keeps its name', is_file($legacy . '/other.json'));
+array_map('unlink', [...(glob($legacy . '/*.json') ?: []), ...(glob($legacy . '/.lock') ?: [])]);
 @rmdir($legacy);
+
+// Group access to the private key is refused, not only access by others.
+$grouped = glob($dir . '/*.json')[0];
+chmod($grouped, 0o640);
+$refused = false;
+try {
+    $store->secretKey($first->keyId);
+} catch (RuntimeException) {
+    $refused = true;
+}
+chmod($grouped, 0o600);
+$check('a key file readable by its group is refused', $refused);
+
+// glob would read "[ab]" in the directory name as a character class.
+$bracketed = sys_get_temp_dir() . '/cps-test-[ab]-' . bin2hex(random_bytes(4));
+$bracketedKey = (new KeyStore($bracketed))->generate();
+$check('a key directory with glob characters in its name works', (new KeyStore($bracketed))->find($bracketedKey->keyId) !== null);
+foreach (array_diff(scandir($bracketed) ?: [], ['.', '..']) as $name) {
+    unlink($bracketed . '/' . $name);
+}
+@rmdir($bracketed);
 $refused = false;
 try {
     $store->generate();
@@ -332,7 +356,7 @@ $entry = $first->toEntry();
 $check('key entry is JWK without private members', ($entry['publicKeyJwk']['kty'] ?? '') === 'OKP' && !array_key_exists('d', $entry['publicKeyJwk']));
 $check('old signature still verifies with retired key', $signer->verify($served, $decoded, $store->find($first->keyId)->publicKey));
 
-array_map('unlink', glob($dir . '/*.json') ?: []);
+array_map('unlink', [...(glob($dir . '/*.json') ?: []), ...(glob($dir . '/.lock') ?: [])]);
 @rmdir($dir);
 
 // --- Report --------------------------------------------------------------------
