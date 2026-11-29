@@ -2,7 +2,7 @@
 
 Verifiable provenance for WordPress content, following the [Content Provenance Specification](https://github.com/dkd-dobberkau/content-provenance-spec) (draft 0.4, [cms-provenance.org](https://cms-provenance.org)).
 
-**Status: 0.2.0-dev, M2.** All four layers work: provenance record, Ed25519 signature, facts and audit endpoint. A site reaches **L4**, with or without facts.
+**Status: 0.2.0, M2.** All four layers work: provenance record, Ed25519 signature, facts and audit endpoint. A site reaches **L4**, with or without facts.
 
 ## What it does
 
