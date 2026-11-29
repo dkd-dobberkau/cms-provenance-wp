@@ -18,11 +18,13 @@ use CmsProvenance\WordPress\Signing\PageSigner;
  * afterwards. The head is excluded from the canonical text (A.2.2), so
  * injecting the record does not change the hash.
  *
- * The signature for a rendering is stored with a digest of that rendering, so
- * the HTML is parsed and signed once and later requests only compare digests.
- * Per-request content inside the content root (nonces, personalised greetings)
- * must carry data-cps-ignore, otherwise the digest changes on every request and
- * every request signs again.
+ * The signature is stored with a digest of what it covers: the canonical text,
+ * the unsigned record and the key. A later request extracts the canonical text
+ * (well below a millisecond for a typical page) and signs again only when that
+ * digest differs. Markup that changes per request (nonces in scripts, cache
+ * busters, anything outside the content root) therefore does not cause a new
+ * signature. Per-request text inside the content root (a personalised greeting)
+ * must carry data-cps-ignore, otherwise every request signs again.
  *
  * Only anonymous requests are signed: the admin bar and other per-user markup
  * are not part of what a verifier fetches. A logged-out commenter counts as a
@@ -132,13 +134,13 @@ final class Renderer
         $json = PageSigner::toJson($record);
 
         if ($key !== null) {
-            $digest = hash('sha256', $html . "\0" . $json . "\0" . $key->keyId);
+            $digest = self::renderDigest((new CanonicalText())->extract($html), $json, $key->keyId);
             $stored = $repository->signature($this->post->ID);
 
             if ($stored !== null && hash_equals((string) $stored->render_digest, $digest)) {
                 $json = (string) $stored->record_json;
             } else {
-                // The digest covers the unfiltered record; filtering depends only on $html, so it is deterministic.
+                // The digest covers the unfiltered record; filtering depends only on the canonical text, so it is deterministic.
                 $record = $this->withQuotedClaims($record, $html);
                 $signed = $this->plugin->pageSigner()->sign($html, $record, $this->plugin->endpointBase() . '/keys/');
                 if ($signed !== null) {
@@ -153,6 +155,12 @@ final class Renderer
         }
 
         return substr_replace($html, '<script type="application/ld+json">' . $json . '</script>' . "\n", $headEnd, 0);
+    }
+
+    /** What a stored signature was made for. Raw HTML is not part of it: only the canonical text is signed. */
+    private static function renderDigest(string $canonicalText, string $recordJson, string $keyId): string
+    {
+        return hash('sha256', $canonicalText . "\0" . $recordJson . "\0" . $keyId);
     }
 
     /**
