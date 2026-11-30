@@ -20,6 +20,19 @@
       "description": "The conformance suite defines what passes; review every update.",
       "matchManagers": ["git-submodules"],
       "automerge": false
+    },
+    {
+      "description": "The release build runs on PHP 8.1 on purpose, the lowest supported version (Requires PHP: 8.1). Only its digest moves.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["php"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    },
+    {
+      "description": "CI uses the MariaDB LTS line that DDEV runs (.ddev/config.yaml: 11.8). Moving to another line is a decision, not an update.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["mariadb"],
+      "allowedVersions": "/^11\\.8\\./"
     }
   ]
 }
