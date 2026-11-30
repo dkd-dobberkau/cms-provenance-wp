@@ -28,7 +28,7 @@ jobs:
   build:
     name: Build ZIP
     runs-on: ubuntu-latest
-    container: php:8.1-cli
+    container: php:8.1-cli@sha256:76e563191d1ade120313a8736df24154d21da5155c0756f147c0b01bd19d9087
     steps:
       - name: git and zip
         run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git zip ca-certificates >/dev/null
